@@ -1,0 +1,108 @@
+#!/usr/bin/env node
+/**
+ * 侨中 · 云端漫游 — 单文件构建脚本
+ * 用法: node build.mjs [--version v1.0.0] [--no-backup]
+ * 产物: index.html（自包含：Three.js、CSS、JS、角色头像贴图全部内联；不含任何真实校园照片）
+ * 每次构建都会把源码快照与 HTML 备份到 backups/vX.Y.Z/ 下。
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import crypto from 'node:crypto';
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const args = process.argv.slice(2);
+const getArg = (name, fallback) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : fallback; };
+const slim = args.includes('--slim');
+const outdir = getArg('--outdir', '');
+const outName = getArg('--out-name', 'index.html');
+const version = getArg('--version', fs.existsSync(path.join(ROOT, 'VERSION')) ? fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim() : 'v1.0.0');
+const noBackup = args.includes('--no-backup');
+
+const read = p => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const css = read('src/style.css');
+const tpl = read('src/index.template.html');
+const three = read('vendor/three.min.js');
+let jsFiles = fs.readdirSync(path.join(ROOT, 'src')).filter(f => /^\d\d-.*\.js$/.test(f)).sort();
+if (slim) jsFiles = jsFiles.filter(f => f !== '39-girl.js');
+if (!jsFiles.length) throw new Error('src/ 下没有找到 00-*.js 等源码文件');
+const girlFacePath = path.join(ROOT, 'assets/girl_face.webp');
+const girlFaceUri = fs.existsSync(girlFacePath) ? 'data:image/webp;base64,' + fs.readFileSync(girlFacePath).toString('base64') : '';
+let app = jsFiles.map(f => `\n/* ===== ${f} ===== */\n` + read('src/' + f)).join('\n')
+  .replace('{{GIRL_FACE}}', slim ? '' : girlFaceUri);
+if (slim) app = app.replace(/\/\* @SHUAIGE \*\/[\s\S]*?\/\* @\/SHUAIGE \*\//g, '').replace(/\/\* @GIRLONLY \*\/[\s\S]*?\/\* @\/GIRLONLY \*\//g, '');
+let html = tpl
+  .replace('{{CSS}}', () => css)
+  .replace('{{THREE}}', () => three)
+  .replace('{{APP}}', () => app);
+if (slim) {
+  html = html.replace(/<!--GIRLONLY-->[\s\S]*?<!--\/GIRLONLY-->/g, '');
+  html = html.replace(/<!--SHUAIGE-->[\s\S]*?<!--\/SHUAIGE-->/g, '');
+  // 残留的姓名/代号（只保留在阉割版之外）
+  html = html.replace(/螺舔脚|螺添焦|衰割/g, '');
+  // 去掉只属于她的 CSS 规则
+  html = html.replace(/\.girl-speech[^{}]*\{[^{}]*\}\n?/g, '').replace(/\.tut-card\.tut-girl[^{}]*\{[^{}]*\}\n?/g, '');
+  // 学校名 / 地址 / 英文校名全部替换成测试学校
+  html = html.replace(/深圳市南山外国语学校（集团）华侨城中学/g, '测试学校')
+    .replace(/深圳市南山外国语学校（集团）/g, '测试学校')
+    .replace(/华侨城中学/g, '测试学校')
+    .replace(/深圳市南山区侨城东街 4 号/g, '测试路 1 号')
+    .replace(/侨城东街 4 号 · 深圳南山/g, '测试路 1 号')
+    .replace(/侨城东街/g, '测试路')
+    .replace(/侨中/g, '测中')
+    .replace(/深圳南山/g, '测试')
+    .replace(/南山外国语学校（集团）/g, '')
+    .replace(/SHENZHEN NANSHAN FOREIGN LANGUAGE SCHOOL \(GROUP\) · OCT MIDDLE SCHOOL/g, 'TEST SCHOOL')
+    .replace(/SHENZHEN · NANSHAN · OCT/g, 'TEST SCHOOL');
+  // 阉割版：开始界面、标签页、图标/场景标签都不再写学校名
+  html = html.replace(/测中<span style="color:var\(--gold\)">·<\/span>云端漫游/g, '云端漫游')
+    .replace(/测中/g, '测试学校')
+    .replace(/测试学校 · 云端漫游/g, '云端漫游')
+    .replace(/测试学校 · 第一人称实时校园/g, '第一人称实时校园')
+    .replace(/测试学校 · 第一人称实时三维校园漫游/g, '第一人称实时三维校园漫游')
+    .replace(/测试学校实时校园/g, '实时校园')
+    .replace(/测中 · 云端漫游/g, '云端漫游')
+    .replace(/<h1 class="loader-title">测试学校<\/h1>/g, '<h1 class="loader-title">云端漫游</h1>')
+    .replace(/aria-label="测试学校三维校园场景"/g, 'aria-label="三维校园场景"')
+    .replace(/测试学校 · 测试/g, '校园');
+}
+
+const stamp = new Date();
+const iso = stamp.toISOString();
+const out = path.join(ROOT, 'index.html');
+// 专门生成阉割版时不要覆盖工作目录里的正式 index.html
+const writeMain = !(slim && outdir);
+if (writeMain) fs.writeFileSync(out, html, 'utf8');
+if (outdir) {
+  fs.mkdirSync(outdir, { recursive: true });
+  fs.writeFileSync(path.join(outdir, outName), html, 'utf8');
+  console.log('slim ->', path.join(outdir, outName));
+}
+
+const hash = crypto.createHash('sha256').update(html).digest('hex').slice(0, 12);
+console.log(`built index.html  ${(Buffer.byteLength(html) / 1024).toFixed(0)} KB  sha256:${hash}  version:${version}`);
+
+if (!noBackup && writeMain) {
+  const safeVersion = version.replace(/[^a-zA-Z0-9._-]/g, '_');
+  let dir = path.join(ROOT, 'backups', safeVersion);
+  if (fs.existsSync(dir)) {
+    // 同一版本号再次构建：用时间戳后缀保留历史，绝不覆盖旧备份
+    dir = path.join(ROOT, 'backups', `${safeVersion}_${iso.replace(/[:.]/g, '-')}`);
+  }
+  fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'vendor'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'assets'), { recursive: true });
+  fs.copyFileSync(out, path.join(dir, 'index.html'));
+  for (const f of fs.readdirSync(path.join(ROOT, 'src'))) fs.copyFileSync(path.join(ROOT, 'src', f), path.join(dir, 'src', f));
+  for (const f of ['build.mjs', 'package.json', 'README.md', 'VERSION']) {
+    if (fs.existsSync(path.join(ROOT, f))) fs.copyFileSync(path.join(ROOT, f), path.join(dir, f));
+  }
+  fs.copyFileSync(path.join(ROOT, 'vendor/three.min.js'), path.join(dir, 'vendor/three.min.js'));
+  for (const f of fs.readdirSync(path.join(ROOT, 'assets'))) fs.copyFileSync(path.join(ROOT, 'assets', f), path.join(dir, 'assets', f));
+  fs.writeFileSync(path.join(dir, 'BUILD_INFO.json'), JSON.stringify({
+    version, builtAt: iso, sha256: hash, bytes: Buffer.byteLength(html),
+    note: '备份由 build.mjs 自动生成；index.html 为可独立运行的单文件版本。'
+  }, null, 2));
+  fs.writeFileSync(path.join(ROOT, 'VERSION'), version + '\n');
+  console.log('backup ->', path.relative(ROOT, dir));
+}
