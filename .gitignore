@@ -1,0 +1,10 @@
+# local build backups and unrelated scratch files
+backups/
+backups-*/
+.ffprofile/
+research/
+docs/
+raygo-retry/
+node_modules/
+*.log
+test-*.mjs
