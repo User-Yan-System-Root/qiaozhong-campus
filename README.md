@@ -9,7 +9,7 @@
 
 - 交付文件：`index.html`（约 1.3 MB）
 - 当前版本：v1.12.0（见 `VERSION`）
-- 历史备份：`backups/vX.Y.Z/`（每次构建自动生成，同一版本号重复构建会追加时间戳，**绝不覆盖旧备份**）
+- 历史备份：`backups/vX.Y.Z/`（每次构建自动生成，同一版本号重复构建会追加时间戳，**绝不覆盖旧备份**）。仓库随附 `backups/v1.10.0/`（本轮改动前的原始版本）与 `backups/v1.12.0/`（当前版本）；**以后每次更新版本都必须先做备份并一起提交**。
 
 ---
 
@@ -192,18 +192,20 @@ index.html?hw=1                    # 无视当前设备，强制按“有显卡�
 ## 构建与备份
 
 ```bash
-# 重新构建单文件 index.html，并自动生成备份
-node build.mjs --version v1.10.0
+# 重新构建单文件 index.html，并自动生成 backups/<版本>/ 备份
+# 每次发布新版本都必须执行这一条（不要加 --no-backup）
+node build.mjs --version v1.12.0
 
-# 只构建、不备份
+# 只构建、不备份（仅限本地临时调试，发布新版本时禁止使用）
 node build.mjs --no-backup
 ```
 
 - 源码在 `src/`，按编号顺序拼接：`00-utils.js`、`10-textures.js`、`20-materials.js`、`30-world-base.js`、`31-front-shell.js`、`32-front-ground.js`、`33-rear-library.js`、`34-gym.js`、`35-landscape.js`、`36-people.js`、`37-weather.js`、`38-items.js`、`39-batch.js`、`39-destruct.js`、`39-girl.js`、`50-controls.js`、`60-post.js`、`70-ui.js`、`80-main.js`。
 - 样式在 `src/style.css`，页面结构在 `src/index.template.html`。
 - Three.js r160 放在 `vendor/three.min.js`，构建时内联。
-- 每次构建生成 `backups/<版本>/`，包含 `index.html`、`src/`、`vendor/`、`assets/`、`build.mjs`、`BUILD_INFO.json`（版本、时间、sha256、字节数）。
-- 本仓库保留 v1.0.0 至今的全部版本备份，可随时回退：把对应备份目录的 `index.html` 复制出来即可运行。
+- 每次构建生成 `backups/<版本>/`，包含 `index.html`、`src/`、`vendor/`、`assets/`、`build.mjs`、`package.json`、`README.md`、`VERSION`、`BUILD_INFO.json`（版本、时间、sha256、字节数）。
+- **每个版本都必须备份，且备份会随版本一起推送到 GitHub**（`.gitignore` 不再忽略 `backups/`；同一版本号再次构建会追加时间戳，绝不覆盖旧备份）。
+- 回退方法：把 `backups/<旧版本>/index.html` 复制覆盖根目录的 `index.html` 即可恢复旧版本（也可以直接单独打开备份里的 `index.html`）；`backups/v1.10.0/` 是 v1.11/v1.12 改动前的原始版本，`backups/v1.12.0/` 是当前版本。
 
 ## 目录结构
 

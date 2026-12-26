@@ -1,0 +1,8 @@
+{
+    "version":  "v1.10.0",
+    "builtAt":  "2026-12-24T15:34:48Z",
+    "sha256":  "f49bb2e79e6d",
+    "bytes":  1425426,
+    "source":  "GitHub main @ 98b0bd56339351b878b217da1ff4611ecacddc6a (downloaded before v1.11.0/v1.12.0 changes)",
+    "note":  "v1.11.0 / v1.12.0 改动前的原始版本备份，可随时回退。"
+}

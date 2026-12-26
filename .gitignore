@@ -1,5 +1,4 @@
-# local build backups and unrelated scratch files
-backups/
+# unrelated scratch files (version backups in backups/ are tracked and pushed on purpose)
 backups-*/
 .ffprofile/
 research/
