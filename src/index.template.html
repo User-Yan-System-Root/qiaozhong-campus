@@ -406,6 +406,42 @@
     </div>
   </div>
 
+  <!--GIRLONLY-->
+  <!-- 增强模式：三张劝阻卡片 -->
+  <div class="modal" id="modal-enhance" role="dialog" aria-modal="true" aria-label="增强确认">
+    <div class="modal-card narrow">
+      <button class="modal-close" data-close="modal-enhance" type="button" aria-label="关闭"><svg><use href="#i-close"/></svg></button>
+      <div class="enhance-step" data-enhance-step="1">
+        <div class="modal-eyebrow">增强 · 1 / 3</div>
+        <h2 class="modal-title">现在返回还来得及</h2>
+        <p class="modal-sub enhance-copy">继续之后，会出现原本不该出现在这里的东西。你也可以当没看见这个开关。</p>
+        <div class="modal-actions">
+          <button class="btn-small gold enhance-cancel" type="button" data-enhance-cancel>保持关闭</button>
+          <button class="btn-small enhance-next" type="button" data-enhance-next>下一步</button>
+        </div>
+      </div>
+      <div class="enhance-step" data-enhance-step="2" hidden>
+        <div class="modal-eyebrow">增强 · 2 / 3</div>
+        <h2 class="modal-title">她已经知道了</h2>
+        <p class="modal-sub enhance-copy">她会在你走进教学楼的时候等你。下一步不是必须点的。</p>
+        <div class="modal-actions">
+          <button class="btn-small gold enhance-cancel" type="button" data-enhance-cancel>保持关闭</button>
+          <button class="btn-small enhance-next" type="button" data-enhance-next>仍然下一步</button>
+        </div>
+      </div>
+      <div class="enhance-step" data-enhance-step="3" hidden>
+        <div class="modal-eyebrow">增强 · 3 / 3</div>
+        <h2 class="modal-title">最后一次</h2>
+        <p class="modal-sub enhance-copy">打开之后，她的出现就不再是偶然。不要截图，不要发到群里，也不要后悔。</p>
+        <div class="modal-actions">
+          <button class="btn-small gold enhance-cancel" type="button" data-enhance-cancel>保持关闭</button>
+          <button class="btn-small enhance-next enhance-confirm" type="button" data-enhance-confirm>打开增强</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!--/GIRLONLY-->
+
   <!-- 设置 -->
   <div class="modal" id="modal-settings" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <div class="modal-card narrow">
@@ -460,6 +496,12 @@
         <div class="label"><b>动态模糊 / 镜头呼吸</b><span>行走时轻微晃动，攀爬时镜头贴墙</span></div>
         <button class="toggle on" id="bob-toggle" type="button" aria-label="镜头晃动开关"></button>
       </div>
+      <!--GIRLONLY-->
+      <div class="settings-row">
+        <div class="label"><b>增强</b></div>
+        <button class="toggle" id="enhance-toggle" type="button" aria-label="增强开关"></button>
+      </div>
+      <!--/GIRLONLY-->
       <div class="modal-actions">
         <button class="btn-small" id="btn-screenshot" type="button"><svg><use href="#i-screenshot"/></svg>保存截图 PNG</button>
         <button class="btn-small" id="btn-photo-mode" type="button"><svg><use href="#i-photo"/></svg>拍照模式 <span style="opacity:.5">H</span></button>

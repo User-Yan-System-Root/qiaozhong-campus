@@ -692,6 +692,15 @@ body.flying #crosshair::after { border-color: rgba(130,205,255,0.9); box-shadow:
 .pvp-diff-btn.hard:hover { border-color: rgba(255,130,110,0.75); box-shadow: 0 14px 34px rgba(190,60,45,0.35); }
 @media (max-width: 620px) { .pvp-diff { grid-template-columns: 1fr; } }
 
+/* 增强模式：三张劝阻卡片 */
+.enhance-step[hidden] { display: none; }
+.enhance-step .enhance-copy { font-size: 14px; line-height: 1.95; color: #c6d6cd; margin: 0 0 6px; }
+.enhance-step .enhance-next { background: rgba(255,255,255,0.035); border-color: rgba(255,255,255,0.12); color: #8fa69b; }
+.enhance-step .enhance-next:hover { background: rgba(255,255,255,0.06); box-shadow: none; transform: none; }
+.enhance-step .enhance-confirm { background: rgba(120,44,36,0.28); border-color: rgba(255,132,110,0.28); color: #d9aaa0; }
+.enhance-step .enhance-confirm:hover { box-shadow: 0 7px 18px rgba(190,60,45,0.18); }
+.enhance-step .enhance-cancel { box-shadow: 0 8px 22px rgba(243,209,138,0.22); }
+
 </style>
 </head>
 <body>
@@ -1090,6 +1099,42 @@ body.flying #crosshair::after { border-color: rgba(130,205,255,0.9); box-shadow:
     </div>
   </div>
 
+  <!--GIRLONLY-->
+  <!-- 增强模式：三张劝阻卡片 -->
+  <div class="modal" id="modal-enhance" role="dialog" aria-modal="true" aria-label="增强确认">
+    <div class="modal-card narrow">
+      <button class="modal-close" data-close="modal-enhance" type="button" aria-label="关闭"><svg><use href="#i-close"/></svg></button>
+      <div class="enhance-step" data-enhance-step="1">
+        <div class="modal-eyebrow">增强 · 1 / 3</div>
+        <h2 class="modal-title">现在返回还来得及</h2>
+        <p class="modal-sub enhance-copy">继续之后，会出现原本不该出现在这里的东西。你也可以当没看见这个开关。</p>
+        <div class="modal-actions">
+          <button class="btn-small gold enhance-cancel" type="button" data-enhance-cancel>保持关闭</button>
+          <button class="btn-small enhance-next" type="button" data-enhance-next>下一步</button>
+        </div>
+      </div>
+      <div class="enhance-step" data-enhance-step="2" hidden>
+        <div class="modal-eyebrow">增强 · 2 / 3</div>
+        <h2 class="modal-title">她已经知道了</h2>
+        <p class="modal-sub enhance-copy">她会在你走进教学楼的时候等你。下一步不是必须点的。</p>
+        <div class="modal-actions">
+          <button class="btn-small gold enhance-cancel" type="button" data-enhance-cancel>保持关闭</button>
+          <button class="btn-small enhance-next" type="button" data-enhance-next>仍然下一步</button>
+        </div>
+      </div>
+      <div class="enhance-step" data-enhance-step="3" hidden>
+        <div class="modal-eyebrow">增强 · 3 / 3</div>
+        <h2 class="modal-title">最后一次</h2>
+        <p class="modal-sub enhance-copy">打开之后，她的出现就不再是偶然。不要截图，不要发到群里，也不要后悔。</p>
+        <div class="modal-actions">
+          <button class="btn-small gold enhance-cancel" type="button" data-enhance-cancel>保持关闭</button>
+          <button class="btn-small enhance-next enhance-confirm" type="button" data-enhance-confirm>打开增强</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!--/GIRLONLY-->
+
   <!-- 设置 -->
   <div class="modal" id="modal-settings" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <div class="modal-card narrow">
@@ -1144,6 +1189,12 @@ body.flying #crosshair::after { border-color: rgba(130,205,255,0.9); box-shadow:
         <div class="label"><b>动态模糊 / 镜头呼吸</b><span>行走时轻微晃动，攀爬时镜头贴墙</span></div>
         <button class="toggle on" id="bob-toggle" type="button" aria-label="镜头晃动开关"></button>
       </div>
+      <!--GIRLONLY-->
+      <div class="settings-row">
+        <div class="label"><b>增强</b></div>
+        <button class="toggle" id="enhance-toggle" type="button" aria-label="增强开关"></button>
+      </div>
+      <!--/GIRLONLY-->
       <div class="modal-actions">
         <button class="btn-small" id="btn-screenshot" type="button"><svg><use href="#i-screenshot"/></svg>保存截图 PNG</button>
         <button class="btn-small" id="btn-photo-mode" type="button"><svg><use href="#i-photo"/></svg>拍照模式 <span style="opacity:.5">H</span></button>
@@ -9607,14 +9658,16 @@ function updateGirl(dt, t) {
   if (!GIRL.built) return;
   const now = performance.now() / 1000;
   const inSchool = inTeachingBuilding();
+  const enhanceOn = !!(typeof APP_SETTINGS !== 'undefined' && APP_SETTINGS.enhance);
   if (!inSchool) GIRL.armed = true;
-  else if (GIRL.armed && !GIRL.met && !GIRL.creature.alive) {
+  else if (enhanceOn && GIRL.armed && !GIRL.met && !GIRL.creature.alive) {
     GIRL.armed = false; GIRL.pendingRoll = true; GIRL.rollAt = now + 1.15;
   }
   if (GIRL.pendingRoll && now >= GIRL.rollAt) {
     GIRL.pendingRoll = false;
-    // 用户要求：80% 概率遇见；这次没遇见就等离开教学楼、下次进来再判定
-    if (Math.random() < GIRL_ENCOUNTER_CHANCE) spawnGirl(true);
+    // 用户要求：只有设置里打开「增强」后，才在 80% 概率遇见；这次没遇见就等离开教学楼、下次进来再判定
+    if (enhanceOn && Math.random() < GIRL_ENCOUNTER_CHANCE) spawnGirl(true);
+    else if (!enhanceOn) GIRL.armed = true;
   }
   if (!GIRL.active || !GIRL.creature || !GIRL.creature.alive) return;
   // 用户要求：遇见后必须一直跟着，不管玩家走到哪里（教学楼、操场、地下体育馆、楼顶…），
@@ -11121,7 +11174,7 @@ function saveScreenshot() {
 /* ==========================================================================
    70 — 界面：季节 / 天气面板、指南针、小地图、弹窗、设置与提示
    ========================================================================== */
-const APP_SETTINGS = { quality: 'medium', controls: 'auto', sensitivity: 1.0, audio: true, bob: true, renderDistance: 6, uncapped: false, volleyballDiameter: 0.21, uiPos: {}, uiSize: {} };
+const APP_SETTINGS = { quality: 'medium', controls: 'auto', sensitivity: 1.0, audio: true, bob: true, enhance: false, renderDistance: 6, uncapped: false, volleyballDiameter: 0.21, uiPos: {}, uiSize: {} };
 
 const WEATHER_ICON = { sunny: 'i-sun', rain: 'i-rain', snow: 'i-snow', hail: 'i-hail', freezing: 'i-freezing' };
 const SEASON_ICON = { spring: 'i-spring', summer: 'i-summer', autumn: 'i-autumn', winter: 'i-winter' };
@@ -11138,6 +11191,7 @@ function loadSettings() {
       if (typeof s.sensitivity === 'number') APP_SETTINGS.sensitivity = clamp(s.sensitivity, 0.4, 1.8);
       if (typeof s.audio === 'boolean') APP_SETTINGS.audio = s.audio;
       if (typeof s.bob === 'boolean') APP_SETTINGS.bob = s.bob;
+      if (typeof s.enhance === 'boolean') APP_SETTINGS.enhance = s.enhance;
       if ([2, 4, 6, 8, 12].includes(Number(s.renderDistance))) APP_SETTINGS.renderDistance = Number(s.renderDistance);
       if (typeof s.uncapped === 'boolean') APP_SETTINGS.uncapped = s.uncapped;
       if (s.uiPos && typeof s.uiPos === 'object') APP_SETTINGS.uiPos = s.uiPos;
@@ -11215,6 +11269,9 @@ function updateAudioUI() {
 }
 function updateBobUI() {
   const t = $('#bob-toggle'); if (t) t.classList.toggle('on', !!PLAYER.bobEnabled);
+}
+function updateEnhanceUI() {
+  const t = $('#enhance-toggle'); if (t) t.classList.toggle('on', !!APP_SETTINGS.enhance);
 }
 function updatePvpHud() {
   const el = $('#pvp-hud'); if (!el) return;
@@ -11555,6 +11612,7 @@ function initUI() {
   updateControlsUI();
   updateAudioUI();
   updateBobUI();
+  updateEnhanceUI();
   updateFpsUI();
   updateVolleyUI();
   updatePvpHud();
@@ -11636,6 +11694,31 @@ function initUI() {
   });
   $('#bob-toggle').addEventListener('click', () => {
     PLAYER.bobEnabled = !PLAYER.bobEnabled; APP_SETTINGS.bob = PLAYER.bobEnabled; saveSettings(); updateBobUI();
+  });
+  // 增强开关：关闭时立即恢复；打开时先经过三张劝阻卡片，确认后才真正开启
+  let enhanceStep = 1;
+  const showEnhanceStep = (n) => {
+    enhanceStep = Math.max(1, Math.min(3, n));
+    $$('#modal-enhance .enhance-step').forEach(el => { el.hidden = Number(el.dataset.enhanceStep) !== enhanceStep; });
+  };
+  const enhanceToggle = $('#enhance-toggle');
+  if (enhanceToggle) enhanceToggle.addEventListener('click', () => {
+    if (APP_SETTINGS.enhance) {
+      APP_SETTINGS.enhance = false; saveSettings(); updateEnhanceUI();
+      if (typeof resetGirl === 'function') resetGirl();
+      return;
+    }
+    showEnhanceStep(1);
+    openModal('modal-enhance', enhanceToggle);
+  });
+  $$('#modal-enhance [data-enhance-next]').forEach(b => b.addEventListener('click', () => showEnhanceStep(enhanceStep + 1)));
+  $$('#modal-enhance [data-enhance-cancel]').forEach(b => b.addEventListener('click', () => closeModal('modal-enhance')));
+  const enhanceConfirm = $('#modal-enhance [data-enhance-confirm]');
+  if (enhanceConfirm) enhanceConfirm.addEventListener('click', () => {
+    APP_SETTINGS.enhance = true; saveSettings(); updateEnhanceUI();
+    closeAllModals(true);
+    if (typeof resetGirl === 'function') resetGirl();
+    if (typeof showToast === 'function') showToast('增强已开启', 'info');
   });
   const fpsToggle = $('#fps-toggle');
   if (fpsToggle) fpsToggle.addEventListener('click', () => {

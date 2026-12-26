@@ -347,14 +347,16 @@ function updateGirl(dt, t) {
   if (!GIRL.built) return;
   const now = performance.now() / 1000;
   const inSchool = inTeachingBuilding();
+  const enhanceOn = !!(typeof APP_SETTINGS !== 'undefined' && APP_SETTINGS.enhance);
   if (!inSchool) GIRL.armed = true;
-  else if (GIRL.armed && !GIRL.met && !GIRL.creature.alive) {
+  else if (enhanceOn && GIRL.armed && !GIRL.met && !GIRL.creature.alive) {
     GIRL.armed = false; GIRL.pendingRoll = true; GIRL.rollAt = now + 1.15;
   }
   if (GIRL.pendingRoll && now >= GIRL.rollAt) {
     GIRL.pendingRoll = false;
-    // 用户要求：80% 概率遇见；这次没遇见就等离开教学楼、下次进来再判定
-    if (Math.random() < GIRL_ENCOUNTER_CHANCE) spawnGirl(true);
+    // 用户要求：只有设置里打开「增强」后，才在 80% 概率遇见；这次没遇见就等离开教学楼、下次进来再判定
+    if (enhanceOn && Math.random() < GIRL_ENCOUNTER_CHANCE) spawnGirl(true);
+    else if (!enhanceOn) GIRL.armed = true;
   }
   if (!GIRL.active || !GIRL.creature || !GIRL.creature.alive) return;
   // 用户要求：遇见后必须一直跟着，不管玩家走到哪里（教学楼、操场、地下体育馆、楼顶…），

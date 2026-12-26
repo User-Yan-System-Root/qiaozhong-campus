@@ -682,3 +682,12 @@ body.flying #crosshair::after { border-color: rgba(130,205,255,0.9); box-shadow:
 .pvp-diff-btn.hard { border-color: rgba(255,120,110,0.35); background: linear-gradient(165deg, rgba(72,26,23,0.95), rgba(28,14,12,0.95)); }
 .pvp-diff-btn.hard:hover { border-color: rgba(255,130,110,0.75); box-shadow: 0 14px 34px rgba(190,60,45,0.35); }
 @media (max-width: 620px) { .pvp-diff { grid-template-columns: 1fr; } }
+
+/* 增强模式：三张劝阻卡片 */
+.enhance-step[hidden] { display: none; }
+.enhance-step .enhance-copy { font-size: 14px; line-height: 1.95; color: #c6d6cd; margin: 0 0 6px; }
+.enhance-step .enhance-next { background: rgba(255,255,255,0.035); border-color: rgba(255,255,255,0.12); color: #8fa69b; }
+.enhance-step .enhance-next:hover { background: rgba(255,255,255,0.06); box-shadow: none; transform: none; }
+.enhance-step .enhance-confirm { background: rgba(120,44,36,0.28); border-color: rgba(255,132,110,0.28); color: #d9aaa0; }
+.enhance-step .enhance-confirm:hover { box-shadow: 0 7px 18px rgba(190,60,45,0.18); }
+.enhance-step .enhance-cancel { box-shadow: 0 8px 22px rgba(243,209,138,0.22); }

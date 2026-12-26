@@ -65,6 +65,45 @@ if (slim) {
     .replace(/<h1 class="loader-title">测试学校<\/h1>/g, '<h1 class="loader-title">云端漫游</h1>')
     .replace(/aria-label="测试学校三维校园场景"/g, 'aria-label="三维校园场景"')
     .replace(/测试学校 · 测试/g, '校园');
+  // 体验版启动弹窗（只在阉割版注入，不影响完整版）
+  const slimNotice = `
+<style id="slim-notice-style">
+#slim-notice{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(4,10,8,.74);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
+#slim-notice.show{display:flex;animation:slimNoticeIn .28s cubic-bezier(.2,.9,.2,1) both}
+#slim-notice .slim-card{width:min(460px,100%);border-radius:22px;padding:28px 26px 24px;background:linear-gradient(165deg,#1b332a,#0e1d17);border:1px solid rgba(255,255,255,.16);box-shadow:0 30px 80px rgba(0,0,0,.55);color:#f5eddc;text-align:center}
+#slim-notice .slim-eyebrow{font-size:11px;letter-spacing:.28em;color:#f3d18a;margin-bottom:8px}
+#slim-notice h2{margin:0 0 14px;font-size:24px;letter-spacing:.06em;color:#fff4dd}
+#slim-notice p{margin:0;color:#c6d6cd;font-size:15px;line-height:1.9}
+#slim-notice p b{color:#ffe3a6;font-weight:700}
+#slim-notice .slim-warn{margin-top:10px;color:#ffb4a8;font-weight:700;letter-spacing:.08em}
+#slim-notice button{margin-top:22px;border:0;border-radius:999px;padding:12px 34px;background:linear-gradient(135deg,#ffe5ad,#e8b96d 55%,#f6d28f);color:#1b2314;font-size:15px;font-weight:700;letter-spacing:.12em;cursor:pointer;box-shadow:0 10px 28px rgba(233,185,114,.3)}
+#slim-notice button:active{transform:scale(.97)}
+@keyframes slimNoticeIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+</style>
+<div id="slim-notice" role="dialog" aria-modal="true" aria-labelledby="slim-notice-title">
+  <div class="slim-card">
+    <div class="slim-eyebrow">体验版</div>
+    <h2 id="slim-notice-title">体验版说明</h2>
+    <p>这个版本是体验版，功能对比完整版有阉割，<b>请私信阎家辉体验完整版</b>。</p>
+    <p class="slim-warn">请勿截图发到群里！！！</p>
+    <button id="slim-notice-close" type="button">我知道了</button>
+  </div>
+</div>
+<script>
+(function(){
+  function bind(){
+    var n=document.getElementById('slim-notice'); if(!n) return;
+    var b=document.getElementById('slim-notice-close');
+    function hide(){ n.classList.remove('show'); }
+    if(b) b.addEventListener('click',hide);
+    n.addEventListener('click',function(e){ if(e.target===n) hide(); });
+    setTimeout(function(){ n.classList.add('show'); }, 650);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',bind);
+  else bind();
+})();
+</script>`;
+  html = html.replace('</body>', slimNotice + '\n</body>');
 }
 
 const stamp = new Date();

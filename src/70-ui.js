@@ -1,7 +1,7 @@
 /* ==========================================================================
    70 — 界面：季节 / 天气面板、指南针、小地图、弹窗、设置与提示
    ========================================================================== */
-const APP_SETTINGS = { quality: 'medium', controls: 'auto', sensitivity: 1.0, audio: true, bob: true, renderDistance: 6, uncapped: false, volleyballDiameter: 0.21, uiPos: {}, uiSize: {} };
+const APP_SETTINGS = { quality: 'medium', controls: 'auto', sensitivity: 1.0, audio: true, bob: true, enhance: false, renderDistance: 6, uncapped: false, volleyballDiameter: 0.21, uiPos: {}, uiSize: {} };
 
 const WEATHER_ICON = { sunny: 'i-sun', rain: 'i-rain', snow: 'i-snow', hail: 'i-hail', freezing: 'i-freezing' };
 const SEASON_ICON = { spring: 'i-spring', summer: 'i-summer', autumn: 'i-autumn', winter: 'i-winter' };
@@ -18,6 +18,7 @@ function loadSettings() {
       if (typeof s.sensitivity === 'number') APP_SETTINGS.sensitivity = clamp(s.sensitivity, 0.4, 1.8);
       if (typeof s.audio === 'boolean') APP_SETTINGS.audio = s.audio;
       if (typeof s.bob === 'boolean') APP_SETTINGS.bob = s.bob;
+      if (typeof s.enhance === 'boolean') APP_SETTINGS.enhance = s.enhance;
       if ([2, 4, 6, 8, 12].includes(Number(s.renderDistance))) APP_SETTINGS.renderDistance = Number(s.renderDistance);
       if (typeof s.uncapped === 'boolean') APP_SETTINGS.uncapped = s.uncapped;
       if (s.uiPos && typeof s.uiPos === 'object') APP_SETTINGS.uiPos = s.uiPos;
@@ -95,6 +96,9 @@ function updateAudioUI() {
 }
 function updateBobUI() {
   const t = $('#bob-toggle'); if (t) t.classList.toggle('on', !!PLAYER.bobEnabled);
+}
+function updateEnhanceUI() {
+  const t = $('#enhance-toggle'); if (t) t.classList.toggle('on', !!APP_SETTINGS.enhance);
 }
 function updatePvpHud() {
   const el = $('#pvp-hud'); if (!el) return;
@@ -435,6 +439,7 @@ function initUI() {
   updateControlsUI();
   updateAudioUI();
   updateBobUI();
+  updateEnhanceUI();
   updateFpsUI();
   updateVolleyUI();
   updatePvpHud();
@@ -516,6 +521,31 @@ function initUI() {
   });
   $('#bob-toggle').addEventListener('click', () => {
     PLAYER.bobEnabled = !PLAYER.bobEnabled; APP_SETTINGS.bob = PLAYER.bobEnabled; saveSettings(); updateBobUI();
+  });
+  // 增强开关：关闭时立即恢复；打开时先经过三张劝阻卡片，确认后才真正开启
+  let enhanceStep = 1;
+  const showEnhanceStep = (n) => {
+    enhanceStep = Math.max(1, Math.min(3, n));
+    $$('#modal-enhance .enhance-step').forEach(el => { el.hidden = Number(el.dataset.enhanceStep) !== enhanceStep; });
+  };
+  const enhanceToggle = $('#enhance-toggle');
+  if (enhanceToggle) enhanceToggle.addEventListener('click', () => {
+    if (APP_SETTINGS.enhance) {
+      APP_SETTINGS.enhance = false; saveSettings(); updateEnhanceUI();
+      if (typeof resetGirl === 'function') resetGirl();
+      return;
+    }
+    showEnhanceStep(1);
+    openModal('modal-enhance', enhanceToggle);
+  });
+  $$('#modal-enhance [data-enhance-next]').forEach(b => b.addEventListener('click', () => showEnhanceStep(enhanceStep + 1)));
+  $$('#modal-enhance [data-enhance-cancel]').forEach(b => b.addEventListener('click', () => closeModal('modal-enhance')));
+  const enhanceConfirm = $('#modal-enhance [data-enhance-confirm]');
+  if (enhanceConfirm) enhanceConfirm.addEventListener('click', () => {
+    APP_SETTINGS.enhance = true; saveSettings(); updateEnhanceUI();
+    closeAllModals(true);
+    if (typeof resetGirl === 'function') resetGirl();
+    if (typeof showToast === 'function') showToast('增强已开启', 'info');
   });
   const fpsToggle = $('#fps-toggle');
   if (fpsToggle) fpsToggle.addEventListener('click', () => {
