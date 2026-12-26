@@ -10,7 +10,7 @@ const ITEM_DEFS = {
   basketball: { name: '篮球', icon: 'i-basketball', stack: 6, ball: true, damage: 7, speed: 13.5, radius: 0.24, restOffset: 0.24, desc: '投掷 7 点伤害；体积大，弹得高。' },
   soccer: { name: '足球', icon: 'i-soccer', stack: 6, ball: true, damage: 7, speed: 15, radius: 0.22, restOffset: 0.22, desc: '投掷 7 点伤害；踢/扔出去都会弹跳。' },
   shuttle: { name: '羽毛球', icon: 'i-shuttle', stack: 12, ball: true, damage: 3, speed: 16, radius: 0.09, restOffset: 0.09, desc: '轻，扔得不远；打中生物 3 点伤害。' },
-  tnt: { name: 'TNT', icon: 'i-tnt', stack: 64, ball: true, explosive: true, noGravity: true, damage: 0, speed: 16, radius: 0.24, restOffset: 0.24, desc: '扔出后笔直飞行，碰到生物或物体立即爆炸：半径 5 格内按 1m 方块炸穿墙体、屋顶和地面，并留下可走进去的弹坑；范围内的生物直接死亡。' },
+  tnt: { name: 'TNT', icon: 'i-tnt', stack: 64, ball: true, block: true, explosive: true, noGravity: true, damage: 0, speed: 16, radius: 0.24, restOffset: 0.24, desc: '左键扔出后笔直飞行，碰到生物或物体立即爆炸；右键（手机「放置」）可以像木板/羊毛一样放下一个 1m 的 TNT 方块。半径 5 格内只要有 TNT 爆炸，放下的 TNT 也会被引爆（连锁）。爆炸半径 5 格内按 1m 方块炸穿墙体、屋顶和地面，并留下可走进去的弹坑；范围内的生物直接死亡。' },
   volleyball: { name: '排球', icon: 'i-volleyball', stack: 9, ball: true, damage: 7, speed: 32, radius: 0.105, restOffset: 0.105, noGravity: true, cd: 0.2, holdCd: 0.05, desc: '速度是 TNT 的 2 倍，不受重力影响、笔直飞行；连发更快（每秒 20 次）；球越大，一次能撞到的人越多。选中时快捷栏上方会出现直径滑杆：最小 2cm，最大 172cm（人的身高）。' },
   potion_regen: { name: '生命恢复药水', icon: 'i-potion-heal', stack: 9, potion: true, damage: 0, desc: '喝下后每秒恢复 5 颗星，直到 100 颗星回满；效果持续 4 分钟，回满后不再恢复。喝一瓶需要 1 秒。' },
   potion_plus: { name: '生命增加药水', icon: 'i-potion-plus', stack: 9, potion: true, damage: 0, desc: '喝下后直接额外 +25 颗星（受伤先扣额外加的），可以叠加。喝一瓶需要 1 秒。' },
@@ -118,7 +118,7 @@ function initItemTextures() {
   };
 }
 
-function makeItemMesh(kind) {
+function makeItemMesh(kind, opts = {}) {
   initItemTextures();
   const def = ITEM_DEFS[kind]; const g = new THREE.Group();
   if (kind === 'bat') {
@@ -158,10 +158,12 @@ function makeItemMesh(kind) {
   } else if (kind === 'tnt') {
     const side = new THREE.MeshStandardMaterial({ map: ITEM_TEX.tntSide, roughness: 0.72 });
     const top = new THREE.MeshStandardMaterial({ map: ITEM_TEX.tntTop, roughness: 0.72 });
-    const m = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), [side, side, top, top, side, side]);
+    // block: 放置成方块时和木板 / 羊毛一样是 1m 方块（投掷物 / 手持仍是 0.46m）
+    const sz = opts.block ? 1 : 0.46;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(sz, sz, sz), [side, side, top, top, side, side]);
     m.castShadow = true; g.add(m);
     // 顶上的引线
-    const fuse = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.018, 0.16, 6), itemMat(0x3a3430, 0.9)); fuse.position.y = 0.3; fuse.rotation.z = 0.3; g.add(fuse);
+    const fuse = new THREE.Mesh(new THREE.CylinderGeometry(opts.block ? 0.028 : 0.012, opts.block ? 0.038 : 0.018, opts.block ? 0.34 : 0.16, 6), itemMat(0x3a3430, 0.9)); fuse.position.y = opts.block ? 0.64 : 0.3; fuse.rotation.z = 0.3; g.add(fuse);
     g.userData.centerY = 0;
   } else if (kind === 'shuttle') {
     const cork = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), itemMat(0xe9e3d4, 0.7)); cork.position.y = -0.07; g.add(cork);
@@ -798,7 +800,7 @@ function placeBlockAt(kind, x, y, z) {
   if (WORLD.placedBlocks.some(b => b.key === key)) return null;
   // 控制总量，避免 NPC 无限堆方块
   if (WORLD.placedBlocks.length > 260) { const old = WORLD.placedBlocks.shift(); removePlacedBlock(old, true); }
-  const mesh = makeItemMesh(kind); mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh);
+  const mesh = makeItemMesh(kind, { block: true }); mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh);
   const col = addCollider(x - 0.5, x + 0.5, y - 0.5, y + 0.5, z - 0.5, z + 0.5, { tag: 'placed-block', climbable: true });
   const b = { kind, x, y, z, mesh, col, key };
   WORLD.placedBlocks.push(b);
@@ -815,6 +817,7 @@ function resetPlacedBlocks() {
   if (typeof resetBlockBreak === 'function') resetBlockBreak();
   for (const b of (WORLD.placedBlocks || []).slice()) removePlacedBlock(b, true);
   WORLD.placedBlocks = [];
+  GAME.tntChain = [];
 }
 /** 射线 ↔ 轴对齐盒（slab 法）：返回进入距离 t、命中轴 axis（'x'|'y'|'z'）与外法线 side（±1），未命中返回 null */
 function rayAabb(o, d, x0, x1, y0, y1, z0, z1, maxT) {
@@ -886,6 +889,7 @@ function destroyPlacedBlocks(x, y, z, R) {
   for (const b of (WORLD.placedBlocks || []).slice()) if (Math.hypot(b.x - x, b.y - y, b.z - z) <= R) removePlacedBlock(b, true);
 }
 
+
 function tryPickup(quiet = false) {
   if (GAME.over || !PLAYER.started || PLAYER.paused || inAnyModal()) return false;
   const e = findAimItem();
@@ -908,8 +912,8 @@ function tryPlace() {
   if (!s) return false;
   const def = ITEM_DEFS[s.kind];
   const o = viewOrigin(), d = viewDirVec();
-  // 方块物品：我的世界式放置 —— 从眼睛沿准星发射射线，找最近的表面（墙、地面、屋顶、已有方块……），
-  // 把方块贴在准星所指的那个面外侧；不再无视俯仰角一律放到“前方 2.2m 的地面上”
+  // 方块物品（橡木木板 / 白色羊毛 / TNT）：我的世界式放置 —— 从眼睛沿准星发射射线，找最近的表面
+  // （墙、地面、屋顶、已有方块……），把方块贴在准星所指的那个面外侧；不再无视俯仰角一律放到“前方 2.2m 的地面上”
   if (def.block) {
     const target = findPlaceTarget(4.5);
     if (!target) return false;
@@ -1096,8 +1100,9 @@ function doAttack() {
       launchWorldItem(ball, d, ball.kind === 'volleyball' ? ITEM_DEFS.volleyball.speed : (sel.kind === 'bat' ? 24 : 18));
       result.ball = ball.kind; result.type = result.type === 'hit' ? 'hit+ball' : 'ball';
       playHitSound('throw');
-    } else if (result.type !== 'hit') {
-      // 手里是球棒/球拍、背包里有球：像击球一样把球打出去（先捡球棒、再捡球，直接攻击即可）
+    } else if (result.type !== 'hit' && sel.kind === 'bat') {
+      // 只修羽毛球拍：只有拿着「棒球棍」攻击、背包里有球时，才会像击球一样把球打出去；
+      // 拿着「羽毛球拍」攻击不应该凭空扔出棒球（之前球拍也走这段逻辑，会突然扔出棒球）
       const ballKind = ['baseball', 'basketball', 'soccer', 'shuttle', 'volleyball'].find(k => invHasKind(k));
       if (ballKind) {
         const bdef = ITEM_DEFS[ballKind];
@@ -1118,12 +1123,38 @@ function doAttack() {
 }
 
 /* ------------------------------ TNT 爆炸 ------------------------------ */
+/** 连锁引爆：5 格范围内放置好的 TNT 方块，检测到附近有 TNT 爆炸后延迟一小会儿跟着爆炸（像我的世界一样） */
+function scheduleTntChain(x, y, z, R) {
+  if (!GAME.tntChain) GAME.tntChain = [];
+  const now = performance.now() / 1000;
+  for (const b of (WORLD.placedBlocks || []).slice()) {
+    if (b.kind !== 'tnt' || b._fuseTnt) continue;
+    if (Math.hypot(b.x - x, b.y - y, b.z - z) > R) continue;
+    b._fuseTnt = true;
+    GAME.tntChain.push({ x: b.x, y: b.y, z: b.z, at: now + 0.12 + Math.random() * 0.12 });
+  }
+}
+/** 每帧处理待引爆的 TNT 方块：从地图上移除方块本身，然后在它的位置爆炸 */
+function updateTntChain() {
+  if (!GAME.tntChain || !GAME.tntChain.length) return;
+  const now = performance.now() / 1000;
+  for (let i = 0; i < GAME.tntChain.length; i++) {
+    const t = GAME.tntChain[i];
+    if (now < t.at) continue;
+    GAME.tntChain.splice(i, 1); i--;
+    const b = (WORLD.placedBlocks || []).find(p => p.kind === 'tnt' && Math.abs(p.x - t.x) < 0.01 && Math.abs(p.y - t.y) < 0.01 && Math.abs(p.z - t.z) < 0.01);
+    if (b) removePlacedBlock(b, true);
+    explodeTNT(t.x, t.y, t.z);
+  }
+}
 function explodeTNT(x, y, z) {
   const R = 5;
   GAME.shake = 1;
   playBoomSound();
   spawnExplosionFx(x, y, z, R);
   GAME.explosions = (GAME.explosions || 0) + 1;
+  // 先记录 5 格内放下的 TNT，让它们连锁爆炸（普通模式和 PVP 都会触发）
+  scheduleTntChain(x, y, z, R);
   if (GAME.pvp) {
     // PVP：不伤害玩家 / NPC，也不破坏地图；只把附近的人按方向击飞（最远约 10 格）
     for (const c of CREATURES) {
@@ -1669,6 +1700,8 @@ function updateItems(dt, t) {
   updateBlockBreaking(dt);
   // 长按放置键连发
   updateHoldPlace();
+  // 被附近 TNT 爆炸引燃的 TNT 方块：延迟一下后连锁爆炸
+  updateTntChain();
   if (ITEM_WORLD.drink) {
     const nowD = performance.now() / 1000;
     if (nowD >= ITEM_WORLD.drink.until) {

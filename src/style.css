@@ -130,15 +130,6 @@ svg { display: block; }
 .hud-brand .txt span { display: block; font-size: 10px; letter-spacing: 0.12em; color: #9eb2a7; margin-top: 2px; }
 .hud-brand .mode-chip { margin-left: 6px; padding: 4px 9px; border-radius: 999px; font-size: 10px; color: var(--gold); border: 1px solid rgba(243,209,138,0.28); background: rgba(243,209,138,0.07); letter-spacing: 0.08em; white-space: nowrap; }
 
-.hud-compass { position: absolute; top: calc(18px + var(--safe-top)); left: 50%; transform: translateX(-50%); width: min(390px, 34vw); height: 46px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
-.compass-track { position: absolute; top: 0; left: 50%; height: 100%; display: flex; align-items: center; will-change: transform; }
-.compass-mark { position: absolute; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 9px; color: #9eb2a7; letter-spacing: 0.05em; }
-.compass-mark b { font-family: var(--serif); font-size: 13px; font-weight: 600; color: #e6efe9; }
-.compass-mark.major b { color: var(--gold-strong); font-size: 15px; }
-.compass-mark.mid b { color: #d7e2dc; font-size: 10px; letter-spacing: 0.06em; font-weight: 500; }
-.compass-mark.tick { width: 1px; height: 8px; background: rgba(255,255,255,0.32); padding: 0; }
-.compass-center { position: absolute; left: 50%; bottom: 4px; width: 1px; height: 12px; background: var(--gold); transform: translateX(-50%); box-shadow: 0 0 8px rgba(243,209,138,0.8); }
-.compass-heading { position: absolute; top: calc(68px + var(--safe-top)); left: 50%; transform: translateX(-50%); font-size: 10px; letter-spacing: 0.2em; color: rgba(255,255,255,0.68); text-shadow: 0 1px 8px rgba(0,0,0,0.6); white-space: nowrap; }
 
 .hud-top-actions { position: absolute; top: calc(18px + var(--safe-top)); right: 22px; display: flex; gap: 8px; align-items: center; }
 .icon-btn { width: 40px; height: 40px; border-radius: 13px; border: 1px solid var(--line); background: var(--glass); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); color: #e9f0ec; display: inline-flex; align-items: center; justify-content: center; transition: 0.2s ease; padding: 0; position: relative; }
@@ -149,8 +140,13 @@ svg { display: block; }
 .icon-btn.weather-trigger svg { width: 17px; height: 17px; color: var(--gold-strong); }
 
 /* 左上角地点标签：可点击，打开「传送锚点」窗口 */
+/* 地点标签宽度随文字变化（例如进入攀爬时「攀爬中 · 向上」更长）：宽度变化由 JS 做平滑动画（见 animateLocChip） */
 .location-chip { position: absolute; left: 22px; top: calc(78px + var(--safe-top)); display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 0; margin: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; pointer-events: auto; }
-.location-chip .loc-main { display: inline-flex; align-items: center; gap: 8px; padding: 6px 11px; border-radius: 999px; background: rgba(8,18,15,0.55); border: 1px solid rgba(255,255,255,0.09); font-size: 11px; letter-spacing: 0.08em; color: #e9f0eb; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); width: max-content; max-width: 60vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background calc(0.2s * var(--spd)) ease, border-color calc(0.2s * var(--spd)) ease, box-shadow calc(0.26s * var(--spd)) ease, transform calc(0.16s * var(--spd)) ease; }
+.location-chip .loc-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.location-chip .loc-main { display: inline-flex; align-items: center; gap: 8px; padding: 6px 11px; border-radius: 999px; background: rgba(8,18,15,0.55); border: 1px solid rgba(255,255,255,0.09); font-size: 11px; letter-spacing: 0.08em; color: #e9f0eb; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); width: max-content; max-width: min(60vw, 420px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; transition: background calc(0.2s * var(--spd)) ease, border-color calc(0.2s * var(--spd)) ease, box-shadow calc(0.26s * var(--spd)) ease, transform calc(0.16s * var(--spd)) ease; }
+/* 宽度动画期间 .loc-main 会被 JS 临时固定成像素宽度：让 #loc-name 自己收缩并按需省略号，不再把胶囊撑宽 */
+.location-chip .loc-main > #loc-name { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 让 .loc-main 在 width 做动画时不被内容顶宽：内部元素都允许收缩 */
 .location-chip:hover .loc-main { background: rgba(28,48,41,0.82); border-color: rgba(243,209,138,0.6); box-shadow: 0 8px 22px rgba(0,0,0,0.28); transform: translateY(-1px); }
 .location-chip:active .loc-main { transform: scale(0.98); }
 .location-chip .loc-main svg { width: 12px; height: 12px; color: var(--gold); flex: none; }
@@ -245,6 +241,8 @@ body.climbing .action-btn.jump .climb-label { display: block; }
 .action-btn.jump .climb-label { display: none; }
 /* 蹲下 / 向下飞：同一个按钮，飞行时改文案与配色 */
 .action-btn.crouch { width: 60px; height: 60px; border-color: rgba(150,205,255,0.45); color: #d9edff; background: radial-gradient(circle at 35% 28%, rgba(170,220,255,0.18), rgba(18,32,44,0.62) 68%); }
+/* 手机端「蹲下」是点一下切换：蹲着的期间按钮保持高亮 */
+.action-btn.crouch.on { border-color: rgba(150,225,255,0.95); color: #eaf9ff; background: radial-gradient(circle at 35% 28%, rgba(150,225,255,0.42), rgba(12,34,50,0.78) 70%); box-shadow: 0 0 0 3px rgba(130,205,255,0.22), 0 10px 26px rgba(0,0,0,0.28); }
 .action-btn.crouch .fly-label { display: none; }
 body.flying .action-btn.crouch { border-color: rgba(130,205,255,0.8); color: #e6f5ff; background: radial-gradient(circle at 35% 28%, rgba(150,215,255,0.3), rgba(16,36,52,0.7) 68%); box-shadow: 0 0 0 3px rgba(130,205,255,0.12), 0 10px 26px rgba(0,0,0,0.24); }
 body.flying .action-btn.crouch .normal-label { display: none; }
@@ -253,7 +251,6 @@ body.climbing .action-btn.crouch { display: none; }
 
 /* 移动端环境面板 */
 @media (max-width: 900px) {
-  .hud-compass { width: min(280px, 34vw); }
   .env-dock { left: 12px; right: 12px; bottom: calc(182px + var(--safe-bottom)); width: auto; transform: translateY(14px) scale(0.98); opacity: 0; visibility: hidden; pointer-events: none; padding: 12px; }
   .env-dock.open { opacity: 1; visibility: visible; pointer-events: auto; transform: none; }
   .env-dock.collapsed { opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(14px) scale(0.98); }
@@ -274,8 +271,6 @@ body.climbing .action-btn.crouch { display: none; }
   .icon-btn.weather-trigger { width: 38px; padding: 0; }
   .icon-btn.weather-trigger span { display: none; }
   #btn-photo { display: none; }
-  .hud-compass { top: calc(60px + var(--safe-top)); height: 40px; width: min(300px, 62vw); }
-  .compass-heading { top: calc(104px + var(--safe-top)); }
   .location-chip { left: 12px; top: calc(60px + var(--safe-top)); }
   .location-chip .loc-main { font-size: 10px; padding: 5px 9px; max-width: 50vw; }
   .location-chip .loc-sub { display: none; }
@@ -298,8 +293,6 @@ body.climbing .action-btn.crouch { display: none; }
   .start-meta { gap: 6px 14px; margin-top: 18px; }
   .minimap { display: none; }
   .location-chip { top: calc(108px + var(--safe-top)); }
-  .hud-compass { top: calc(58px + var(--safe-top)); }
-  .compass-heading { display: none; }
   .joystick-zone { left: 18px; bottom: calc(26px + var(--safe-bottom)); }
   .action-cluster { right: 18px; bottom: calc(26px + var(--safe-bottom)); }
   .env-dock { bottom: calc(170px + var(--safe-bottom)); }
@@ -307,8 +300,6 @@ body.climbing .action-btn.crouch { display: none; }
 
 /* 横屏手机高度很小时压缩 UI */
 @media (max-height: 520px) and (pointer: coarse) {
-  .hud-compass { top: calc(8px + var(--safe-top)); height: 34px; width: min(260px, 32vw); }
-  .compass-heading { display: none; }
   .hud-brand { top: calc(8px + var(--safe-top)); }
   .hud-top-actions { top: calc(8px + var(--safe-top)); }
   .location-chip { top: calc(52px + var(--safe-top)); }

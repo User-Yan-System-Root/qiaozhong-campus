@@ -150,9 +150,6 @@
         <div class="layout-actions"><button type="button" class="btn-small" id="layout-reset">重置位置和大小</button><button type="button" class="btn-small gold" id="layout-done">完成</button></div>
       </div>
     </div>
-    <div class="hud-compass" aria-hidden="true"><div class="compass-track" id="compass-track"></div><div class="compass-center"></div></div>
-    <div class="compass-heading" id="compass-heading">北 · N</div>
-
     <div class="hud-top-actions">
       <button class="icon-btn interactive" id="btn-map" type="button" aria-label="校园地图" title="校园地图"><svg><use href="#i-map"/></svg></button>
       <button class="icon-btn weather-trigger interactive" id="btn-env" type="button" aria-label="天气与季节"><svg id="env-icon"><use href="#i-sun"/></svg><span id="env-label">晴天 · 夏</span></button>
@@ -267,7 +264,7 @@
           <h3><span class="tut-k">01</span>移动 · 视角</h3>
           <p><b>电脑</b>：<span class="tut-key">W A S D</span> 走动，拖动鼠标看四周；<b>自动疾跑</b>，<span class="tut-key">空格</span> 跳跃（跳起约 1.25 格高，能跳上 1 格方块）。</p>
           <p><b>手机</b>：左下摇杆移动，右侧滑动画面看四周；右下「跳跃」，<b>自动疾跑</b>。</p>
-          <p><b>蹲下 / 向下飞</b>：平时按住 <span class="tut-key">Shift</span>（手机右下「蹲下」）蹲下慢走；飞行时同一个键会变成「向下飞」，按住 <span class="tut-key">Shift</span> / 「向下飞」就能往下飞。</p>
+          <p><b>蹲下 / 向下飞</b>：电脑按住 <span class="tut-key">Shift</span>；手机点一下右下「蹲下」就一直蹲着（再点一次或按跳跃才站起）。蹲着<b>在方块边缘不会掉下去</b>。飞行时同一个键会变成「向下飞」，按住 <span class="tut-key">Shift</span> / 「向下飞」就能往下飞（手机松手就停）。</p>
           <p><b>飞行（普通模式）</b>：<b>双击空格</b>（手机连按两次跳跃键）飞起来；飞行时按住空格 / 跳跃上升，按住 Shift / 向下飞下降，再双击一次就自由落体落下去。PVP 模式不能飞。</p>
         </div>
         <div class="tut-card tut-climb">
@@ -301,6 +298,7 @@
         <div class="tut-card tut-tnt">
           <h3><span class="tut-k">05</span>TNT</h3>
           <p>选到 TNT 后点攻击就会扔出去，<b>不受重力影响，笔直飞</b>；碰到任何生物、墙壁或地面立刻爆炸。</p>
+          <p>TNT 也可以像木板 / 羊毛一样<b>右键（手机「放置」）放下一个 1m 方块</b>；<b>5 格范围内只要有 TNT 爆炸，放下的 TNT 也会被连锁引爆</b>（稍微延迟一下后从原位爆炸）。超过 5 格的 TNT 不受影响。</p>
           <p>爆炸半径 <b>5 格</b>：范围内的其他生物（包括警卫）<b>直接死亡</b>；墙体、屋顶、窗户、地面都会按 <b>1m 方块</b> 真的被炸出缺口，可以炸穿启明楼/艺术馆的外墙看到里面，草也被炸掉；地面会留下一个<b>能走进去的弹坑</b>。玩家自己不会受伤。</p>
         </div>
         <div class="tut-card tut-guard">

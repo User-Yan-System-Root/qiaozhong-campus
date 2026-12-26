@@ -139,15 +139,6 @@ svg { display: block; }
 .hud-brand .txt span { display: block; font-size: 10px; letter-spacing: 0.12em; color: #9eb2a7; margin-top: 2px; }
 .hud-brand .mode-chip { margin-left: 6px; padding: 4px 9px; border-radius: 999px; font-size: 10px; color: var(--gold); border: 1px solid rgba(243,209,138,0.28); background: rgba(243,209,138,0.07); letter-spacing: 0.08em; white-space: nowrap; }
 
-.hud-compass { position: absolute; top: calc(18px + var(--safe-top)); left: 50%; transform: translateX(-50%); width: min(390px, 34vw); height: 46px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
-.compass-track { position: absolute; top: 0; left: 50%; height: 100%; display: flex; align-items: center; will-change: transform; }
-.compass-mark { position: absolute; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 9px; color: #9eb2a7; letter-spacing: 0.05em; }
-.compass-mark b { font-family: var(--serif); font-size: 13px; font-weight: 600; color: #e6efe9; }
-.compass-mark.major b { color: var(--gold-strong); font-size: 15px; }
-.compass-mark.mid b { color: #d7e2dc; font-size: 10px; letter-spacing: 0.06em; font-weight: 500; }
-.compass-mark.tick { width: 1px; height: 8px; background: rgba(255,255,255,0.32); padding: 0; }
-.compass-center { position: absolute; left: 50%; bottom: 4px; width: 1px; height: 12px; background: var(--gold); transform: translateX(-50%); box-shadow: 0 0 8px rgba(243,209,138,0.8); }
-.compass-heading { position: absolute; top: calc(68px + var(--safe-top)); left: 50%; transform: translateX(-50%); font-size: 10px; letter-spacing: 0.2em; color: rgba(255,255,255,0.68); text-shadow: 0 1px 8px rgba(0,0,0,0.6); white-space: nowrap; }
 
 .hud-top-actions { position: absolute; top: calc(18px + var(--safe-top)); right: 22px; display: flex; gap: 8px; align-items: center; }
 .icon-btn { width: 40px; height: 40px; border-radius: 13px; border: 1px solid var(--line); background: var(--glass); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); color: #e9f0ec; display: inline-flex; align-items: center; justify-content: center; transition: 0.2s ease; padding: 0; position: relative; }
@@ -158,8 +149,13 @@ svg { display: block; }
 .icon-btn.weather-trigger svg { width: 17px; height: 17px; color: var(--gold-strong); }
 
 /* 左上角地点标签：可点击，打开「传送锚点」窗口 */
+/* 地点标签宽度随文字变化（例如进入攀爬时「攀爬中 · 向上」更长）：宽度变化由 JS 做平滑动画（见 animateLocChip） */
 .location-chip { position: absolute; left: 22px; top: calc(78px + var(--safe-top)); display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 0; margin: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; pointer-events: auto; }
-.location-chip .loc-main { display: inline-flex; align-items: center; gap: 8px; padding: 6px 11px; border-radius: 999px; background: rgba(8,18,15,0.55); border: 1px solid rgba(255,255,255,0.09); font-size: 11px; letter-spacing: 0.08em; color: #e9f0eb; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); width: max-content; max-width: 60vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background calc(0.2s * var(--spd)) ease, border-color calc(0.2s * var(--spd)) ease, box-shadow calc(0.26s * var(--spd)) ease, transform calc(0.16s * var(--spd)) ease; }
+.location-chip .loc-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.location-chip .loc-main { display: inline-flex; align-items: center; gap: 8px; padding: 6px 11px; border-radius: 999px; background: rgba(8,18,15,0.55); border: 1px solid rgba(255,255,255,0.09); font-size: 11px; letter-spacing: 0.08em; color: #e9f0eb; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); width: max-content; max-width: min(60vw, 420px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; transition: background calc(0.2s * var(--spd)) ease, border-color calc(0.2s * var(--spd)) ease, box-shadow calc(0.26s * var(--spd)) ease, transform calc(0.16s * var(--spd)) ease; }
+/* 宽度动画期间 .loc-main 会被 JS 临时固定成像素宽度：让 #loc-name 自己收缩并按需省略号，不再把胶囊撑宽 */
+.location-chip .loc-main > #loc-name { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 让 .loc-main 在 width 做动画时不被内容顶宽：内部元素都允许收缩 */
 .location-chip:hover .loc-main { background: rgba(28,48,41,0.82); border-color: rgba(243,209,138,0.6); box-shadow: 0 8px 22px rgba(0,0,0,0.28); transform: translateY(-1px); }
 .location-chip:active .loc-main { transform: scale(0.98); }
 .location-chip .loc-main svg { width: 12px; height: 12px; color: var(--gold); flex: none; }
@@ -254,6 +250,8 @@ body.climbing .action-btn.jump .climb-label { display: block; }
 .action-btn.jump .climb-label { display: none; }
 /* 蹲下 / 向下飞：同一个按钮，飞行时改文案与配色 */
 .action-btn.crouch { width: 60px; height: 60px; border-color: rgba(150,205,255,0.45); color: #d9edff; background: radial-gradient(circle at 35% 28%, rgba(170,220,255,0.18), rgba(18,32,44,0.62) 68%); }
+/* 手机端「蹲下」是点一下切换：蹲着的期间按钮保持高亮 */
+.action-btn.crouch.on { border-color: rgba(150,225,255,0.95); color: #eaf9ff; background: radial-gradient(circle at 35% 28%, rgba(150,225,255,0.42), rgba(12,34,50,0.78) 70%); box-shadow: 0 0 0 3px rgba(130,205,255,0.22), 0 10px 26px rgba(0,0,0,0.28); }
 .action-btn.crouch .fly-label { display: none; }
 body.flying .action-btn.crouch { border-color: rgba(130,205,255,0.8); color: #e6f5ff; background: radial-gradient(circle at 35% 28%, rgba(150,215,255,0.3), rgba(16,36,52,0.7) 68%); box-shadow: 0 0 0 3px rgba(130,205,255,0.12), 0 10px 26px rgba(0,0,0,0.24); }
 body.flying .action-btn.crouch .normal-label { display: none; }
@@ -262,7 +260,6 @@ body.climbing .action-btn.crouch { display: none; }
 
 /* 移动端环境面板 */
 @media (max-width: 900px) {
-  .hud-compass { width: min(280px, 34vw); }
   .env-dock { left: 12px; right: 12px; bottom: calc(182px + var(--safe-bottom)); width: auto; transform: translateY(14px) scale(0.98); opacity: 0; visibility: hidden; pointer-events: none; padding: 12px; }
   .env-dock.open { opacity: 1; visibility: visible; pointer-events: auto; transform: none; }
   .env-dock.collapsed { opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(14px) scale(0.98); }
@@ -283,8 +280,6 @@ body.climbing .action-btn.crouch { display: none; }
   .icon-btn.weather-trigger { width: 38px; padding: 0; }
   .icon-btn.weather-trigger span { display: none; }
   #btn-photo { display: none; }
-  .hud-compass { top: calc(60px + var(--safe-top)); height: 40px; width: min(300px, 62vw); }
-  .compass-heading { top: calc(104px + var(--safe-top)); }
   .location-chip { left: 12px; top: calc(60px + var(--safe-top)); }
   .location-chip .loc-main { font-size: 10px; padding: 5px 9px; max-width: 50vw; }
   .location-chip .loc-sub { display: none; }
@@ -307,8 +302,6 @@ body.climbing .action-btn.crouch { display: none; }
   .start-meta { gap: 6px 14px; margin-top: 18px; }
   .minimap { display: none; }
   .location-chip { top: calc(108px + var(--safe-top)); }
-  .hud-compass { top: calc(58px + var(--safe-top)); }
-  .compass-heading { display: none; }
   .joystick-zone { left: 18px; bottom: calc(26px + var(--safe-bottom)); }
   .action-cluster { right: 18px; bottom: calc(26px + var(--safe-bottom)); }
   .env-dock { bottom: calc(170px + var(--safe-bottom)); }
@@ -316,8 +309,6 @@ body.climbing .action-btn.crouch { display: none; }
 
 /* 横屏手机高度很小时压缩 UI */
 @media (max-height: 520px) and (pointer: coarse) {
-  .hud-compass { top: calc(8px + var(--safe-top)); height: 34px; width: min(260px, 32vw); }
-  .compass-heading { display: none; }
   .hud-brand { top: calc(8px + var(--safe-top)); }
   .hud-top-actions { top: calc(8px + var(--safe-top)); }
   .location-chip { top: calc(52px + var(--safe-top)); }
@@ -899,9 +890,6 @@ body.flying #crosshair::after { border-color: rgba(130,205,255,0.9); box-shadow:
         <div class="layout-actions"><button type="button" class="btn-small" id="layout-reset">重置位置和大小</button><button type="button" class="btn-small gold" id="layout-done">完成</button></div>
       </div>
     </div>
-    <div class="hud-compass" aria-hidden="true"><div class="compass-track" id="compass-track"></div><div class="compass-center"></div></div>
-    <div class="compass-heading" id="compass-heading">北 · N</div>
-
     <div class="hud-top-actions">
       <button class="icon-btn interactive" id="btn-map" type="button" aria-label="校园地图" title="校园地图"><svg><use href="#i-map"/></svg></button>
       <button class="icon-btn weather-trigger interactive" id="btn-env" type="button" aria-label="天气与季节"><svg id="env-icon"><use href="#i-sun"/></svg><span id="env-label">晴天 · 夏</span></button>
@@ -1016,7 +1004,7 @@ body.flying #crosshair::after { border-color: rgba(130,205,255,0.9); box-shadow:
           <h3><span class="tut-k">01</span>移动 · 视角</h3>
           <p><b>电脑</b>：<span class="tut-key">W A S D</span> 走动，拖动鼠标看四周；<b>自动疾跑</b>，<span class="tut-key">空格</span> 跳跃（跳起约 1.25 格高，能跳上 1 格方块）。</p>
           <p><b>手机</b>：左下摇杆移动，右侧滑动画面看四周；右下「跳跃」，<b>自动疾跑</b>。</p>
-          <p><b>蹲下 / 向下飞</b>：平时按住 <span class="tut-key">Shift</span>（手机右下「蹲下」）蹲下慢走；飞行时同一个键会变成「向下飞」，按住 <span class="tut-key">Shift</span> / 「向下飞」就能往下飞。</p>
+          <p><b>蹲下 / 向下飞</b>：电脑按住 <span class="tut-key">Shift</span>；手机点一下右下「蹲下」就一直蹲着（再点一次或按跳跃才站起）。蹲着<b>在方块边缘不会掉下去</b>。飞行时同一个键会变成「向下飞」，按住 <span class="tut-key">Shift</span> / 「向下飞」就能往下飞（手机松手就停）。</p>
           <p><b>飞行（普通模式）</b>：<b>双击空格</b>（手机连按两次跳跃键）飞起来；飞行时按住空格 / 跳跃上升，按住 Shift / 向下飞下降，再双击一次就自由落体落下去。PVP 模式不能飞。</p>
         </div>
         <div class="tut-card tut-climb">
@@ -1050,6 +1038,7 @@ body.flying #crosshair::after { border-color: rgba(130,205,255,0.9); box-shadow:
         <div class="tut-card tut-tnt">
           <h3><span class="tut-k">05</span>TNT</h3>
           <p>选到 TNT 后点攻击就会扔出去，<b>不受重力影响，笔直飞</b>；碰到任何生物、墙壁或地面立刻爆炸。</p>
+          <p>TNT 也可以像木板 / 羊毛一样<b>右键（手机「放置」）放下一个 1m 方块</b>；<b>5 格范围内只要有 TNT 爆炸，放下的 TNT 也会被连锁引爆</b>（稍微延迟一下后从原位爆炸）。超过 5 格的 TNT 不受影响。</p>
           <p>爆炸半径 <b>5 格</b>：范围内的其他生物（包括警卫）<b>直接死亡</b>；墙体、屋顶、窗户、地面都会按 <b>1m 方块</b> 真的被炸出缺口，可以炸穿启明楼/艺术馆的外墙看到里面，草也被炸掉；地面会留下一个<b>能走进去的弹坑</b>。玩家自己不会受伤。</p>
         </div>
         <div class="tut-card tut-guard">
@@ -7332,7 +7321,7 @@ const ITEM_DEFS = {
   basketball: { name: '篮球', icon: 'i-basketball', stack: 6, ball: true, damage: 7, speed: 13.5, radius: 0.24, restOffset: 0.24, desc: '投掷 7 点伤害；体积大，弹得高。' },
   soccer: { name: '足球', icon: 'i-soccer', stack: 6, ball: true, damage: 7, speed: 15, radius: 0.22, restOffset: 0.22, desc: '投掷 7 点伤害；踢/扔出去都会弹跳。' },
   shuttle: { name: '羽毛球', icon: 'i-shuttle', stack: 12, ball: true, damage: 3, speed: 16, radius: 0.09, restOffset: 0.09, desc: '轻，扔得不远；打中生物 3 点伤害。' },
-  tnt: { name: 'TNT', icon: 'i-tnt', stack: 64, ball: true, explosive: true, noGravity: true, damage: 0, speed: 16, radius: 0.24, restOffset: 0.24, desc: '扔出后笔直飞行，碰到生物或物体立即爆炸：半径 5 格内按 1m 方块炸穿墙体、屋顶和地面，并留下可走进去的弹坑；范围内的生物直接死亡。' },
+  tnt: { name: 'TNT', icon: 'i-tnt', stack: 64, ball: true, block: true, explosive: true, noGravity: true, damage: 0, speed: 16, radius: 0.24, restOffset: 0.24, desc: '左键扔出后笔直飞行，碰到生物或物体立即爆炸；右键（手机「放置」）可以像木板/羊毛一样放下一个 1m 的 TNT 方块。半径 5 格内只要有 TNT 爆炸，放下的 TNT 也会被引爆（连锁）。爆炸半径 5 格内按 1m 方块炸穿墙体、屋顶和地面，并留下可走进去的弹坑；范围内的生物直接死亡。' },
   volleyball: { name: '排球', icon: 'i-volleyball', stack: 9, ball: true, damage: 7, speed: 32, radius: 0.105, restOffset: 0.105, noGravity: true, cd: 0.2, holdCd: 0.05, desc: '速度是 TNT 的 2 倍，不受重力影响、笔直飞行；连发更快（每秒 20 次）；球越大，一次能撞到的人越多。选中时快捷栏上方会出现直径滑杆：最小 2cm，最大 172cm（人的身高）。' },
   potion_regen: { name: '生命恢复药水', icon: 'i-potion-heal', stack: 9, potion: true, damage: 0, desc: '喝下后每秒恢复 5 颗星，直到 100 颗星回满；效果持续 4 分钟，回满后不再恢复。喝一瓶需要 1 秒。' },
   potion_plus: { name: '生命增加药水', icon: 'i-potion-plus', stack: 9, potion: true, damage: 0, desc: '喝下后直接额外 +25 颗星（受伤先扣额外加的），可以叠加。喝一瓶需要 1 秒。' },
@@ -7440,7 +7429,7 @@ function initItemTextures() {
   };
 }
 
-function makeItemMesh(kind) {
+function makeItemMesh(kind, opts = {}) {
   initItemTextures();
   const def = ITEM_DEFS[kind]; const g = new THREE.Group();
   if (kind === 'bat') {
@@ -7480,10 +7469,12 @@ function makeItemMesh(kind) {
   } else if (kind === 'tnt') {
     const side = new THREE.MeshStandardMaterial({ map: ITEM_TEX.tntSide, roughness: 0.72 });
     const top = new THREE.MeshStandardMaterial({ map: ITEM_TEX.tntTop, roughness: 0.72 });
-    const m = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), [side, side, top, top, side, side]);
+    // block: 放置成方块时和木板 / 羊毛一样是 1m 方块（投掷物 / 手持仍是 0.46m）
+    const sz = opts.block ? 1 : 0.46;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(sz, sz, sz), [side, side, top, top, side, side]);
     m.castShadow = true; g.add(m);
     // 顶上的引线
-    const fuse = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.018, 0.16, 6), itemMat(0x3a3430, 0.9)); fuse.position.y = 0.3; fuse.rotation.z = 0.3; g.add(fuse);
+    const fuse = new THREE.Mesh(new THREE.CylinderGeometry(opts.block ? 0.028 : 0.012, opts.block ? 0.038 : 0.018, opts.block ? 0.34 : 0.16, 6), itemMat(0x3a3430, 0.9)); fuse.position.y = opts.block ? 0.64 : 0.3; fuse.rotation.z = 0.3; g.add(fuse);
     g.userData.centerY = 0;
   } else if (kind === 'shuttle') {
     const cork = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), itemMat(0xe9e3d4, 0.7)); cork.position.y = -0.07; g.add(cork);
@@ -8120,7 +8111,7 @@ function placeBlockAt(kind, x, y, z) {
   if (WORLD.placedBlocks.some(b => b.key === key)) return null;
   // 控制总量，避免 NPC 无限堆方块
   if (WORLD.placedBlocks.length > 260) { const old = WORLD.placedBlocks.shift(); removePlacedBlock(old, true); }
-  const mesh = makeItemMesh(kind); mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh);
+  const mesh = makeItemMesh(kind, { block: true }); mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh);
   const col = addCollider(x - 0.5, x + 0.5, y - 0.5, y + 0.5, z - 0.5, z + 0.5, { tag: 'placed-block', climbable: true });
   const b = { kind, x, y, z, mesh, col, key };
   WORLD.placedBlocks.push(b);
@@ -8137,6 +8128,7 @@ function resetPlacedBlocks() {
   if (typeof resetBlockBreak === 'function') resetBlockBreak();
   for (const b of (WORLD.placedBlocks || []).slice()) removePlacedBlock(b, true);
   WORLD.placedBlocks = [];
+  GAME.tntChain = [];
 }
 /** 射线 ↔ 轴对齐盒（slab 法）：返回进入距离 t、命中轴 axis（'x'|'y'|'z'）与外法线 side（±1），未命中返回 null */
 function rayAabb(o, d, x0, x1, y0, y1, z0, z1, maxT) {
@@ -8208,6 +8200,7 @@ function destroyPlacedBlocks(x, y, z, R) {
   for (const b of (WORLD.placedBlocks || []).slice()) if (Math.hypot(b.x - x, b.y - y, b.z - z) <= R) removePlacedBlock(b, true);
 }
 
+
 function tryPickup(quiet = false) {
   if (GAME.over || !PLAYER.started || PLAYER.paused || inAnyModal()) return false;
   const e = findAimItem();
@@ -8230,8 +8223,8 @@ function tryPlace() {
   if (!s) return false;
   const def = ITEM_DEFS[s.kind];
   const o = viewOrigin(), d = viewDirVec();
-  // 方块物品：我的世界式放置 —— 从眼睛沿准星发射射线，找最近的表面（墙、地面、屋顶、已有方块……），
-  // 把方块贴在准星所指的那个面外侧；不再无视俯仰角一律放到“前方 2.2m 的地面上”
+  // 方块物品（橡木木板 / 白色羊毛 / TNT）：我的世界式放置 —— 从眼睛沿准星发射射线，找最近的表面
+  // （墙、地面、屋顶、已有方块……），把方块贴在准星所指的那个面外侧；不再无视俯仰角一律放到“前方 2.2m 的地面上”
   if (def.block) {
     const target = findPlaceTarget(4.5);
     if (!target) return false;
@@ -8418,8 +8411,9 @@ function doAttack() {
       launchWorldItem(ball, d, ball.kind === 'volleyball' ? ITEM_DEFS.volleyball.speed : (sel.kind === 'bat' ? 24 : 18));
       result.ball = ball.kind; result.type = result.type === 'hit' ? 'hit+ball' : 'ball';
       playHitSound('throw');
-    } else if (result.type !== 'hit') {
-      // 手里是球棒/球拍、背包里有球：像击球一样把球打出去（先捡球棒、再捡球，直接攻击即可）
+    } else if (result.type !== 'hit' && sel.kind === 'bat') {
+      // 只修羽毛球拍：只有拿着「棒球棍」攻击、背包里有球时，才会像击球一样把球打出去；
+      // 拿着「羽毛球拍」攻击不应该凭空扔出棒球（之前球拍也走这段逻辑，会突然扔出棒球）
       const ballKind = ['baseball', 'basketball', 'soccer', 'shuttle', 'volleyball'].find(k => invHasKind(k));
       if (ballKind) {
         const bdef = ITEM_DEFS[ballKind];
@@ -8440,12 +8434,38 @@ function doAttack() {
 }
 
 /* ------------------------------ TNT 爆炸 ------------------------------ */
+/** 连锁引爆：5 格范围内放置好的 TNT 方块，检测到附近有 TNT 爆炸后延迟一小会儿跟着爆炸（像我的世界一样） */
+function scheduleTntChain(x, y, z, R) {
+  if (!GAME.tntChain) GAME.tntChain = [];
+  const now = performance.now() / 1000;
+  for (const b of (WORLD.placedBlocks || []).slice()) {
+    if (b.kind !== 'tnt' || b._fuseTnt) continue;
+    if (Math.hypot(b.x - x, b.y - y, b.z - z) > R) continue;
+    b._fuseTnt = true;
+    GAME.tntChain.push({ x: b.x, y: b.y, z: b.z, at: now + 0.12 + Math.random() * 0.12 });
+  }
+}
+/** 每帧处理待引爆的 TNT 方块：从地图上移除方块本身，然后在它的位置爆炸 */
+function updateTntChain() {
+  if (!GAME.tntChain || !GAME.tntChain.length) return;
+  const now = performance.now() / 1000;
+  for (let i = 0; i < GAME.tntChain.length; i++) {
+    const t = GAME.tntChain[i];
+    if (now < t.at) continue;
+    GAME.tntChain.splice(i, 1); i--;
+    const b = (WORLD.placedBlocks || []).find(p => p.kind === 'tnt' && Math.abs(p.x - t.x) < 0.01 && Math.abs(p.y - t.y) < 0.01 && Math.abs(p.z - t.z) < 0.01);
+    if (b) removePlacedBlock(b, true);
+    explodeTNT(t.x, t.y, t.z);
+  }
+}
 function explodeTNT(x, y, z) {
   const R = 5;
   GAME.shake = 1;
   playBoomSound();
   spawnExplosionFx(x, y, z, R);
   GAME.explosions = (GAME.explosions || 0) + 1;
+  // 先记录 5 格内放下的 TNT，让它们连锁爆炸（普通模式和 PVP 都会触发）
+  scheduleTntChain(x, y, z, R);
   if (GAME.pvp) {
     // PVP：不伤害玩家 / NPC，也不破坏地图；只把附近的人按方向击飞（最远约 10 格）
     for (const c of CREATURES) {
@@ -8991,6 +9011,8 @@ function updateItems(dt, t) {
   updateBlockBreaking(dt);
   // 长按放置键连发
   updateHoldPlace();
+  // 被附近 TNT 爆炸引燃的 TNT 方块：延迟一下后连锁爆炸
+  updateTntChain();
   if (ITEM_WORLD.drink) {
     const nowD = performance.now() / 1000;
     if (nowD >= ITEM_WORLD.drink.until) {
@@ -10056,7 +10078,7 @@ const PLAYER = {
   lookSens: 1.0, camY: 1.68, fov: 70, dragging: false, lookTouchId: null, lastLookX: 0, lastLookY: 0,
   testMode: false, placeKey: '', placeName: '校门 · 迎宾广场', placeSub: '侨城东街 4 号 · 深圳南山',
   fly: false, flyHoldUp: false, lastJumpTap: 0,
-  crouchHold: false, crouching: false,
+  crouchHold: false, crouching: false, crouchToggle: false,
   lastStepTime: 0, introT: 0, speedNow: 0
 };
 const PLAYER_START = { x: 1.8, y: 0, z: 60.2, yaw: 0.06, pitch: -0.02 };
@@ -10189,7 +10211,7 @@ function resetPlayer() {
   PLAYER.onGround = true; PLAYER.state = 'walk'; PLAYER.climb = null; PLAYER.climbCand = null; PLAYER.climbCooldown = 0;
   PLAYER.camY = PLAYER.y + PLAYER.eye; PLAYER.bobAmt = 0; PLAYER.walkDist = 0;
   PLAYER.fly = false; PLAYER.flyHoldUp = false; PLAYER.lastJumpTap = 0;
-  PLAYER.crouching = false; PLAYER.crouchHold = false;
+  PLAYER.crouching = false; PLAYER.crouchHold = false; PLAYER.crouchToggle = false;
   document.body.classList.remove('climbing', 'flying');
   updateHudClimb();
 }
@@ -10207,7 +10229,7 @@ function returnToStart() {
   PLAYER.started = false; PLAYER.paused = true; PLAYER.dragLook = false;
   PLAYER.vy = 0; PLAYER.vx = 0; PLAYER.vz = 0;
   PLAYER.keys = {}; PLAYER.joy.x = 0; PLAYER.joy.y = 0; PLAYER.joy.active = false; PLAYER.joy.pointerId = null;
-  PLAYER.lookTouchId = null; PLAYER.dragging = false; PLAYER.crouching = false; PLAYER.crouchHold = false;
+  PLAYER.lookTouchId = null; PLAYER.dragging = false; PLAYER.crouching = false; PLAYER.crouchHold = false; PLAYER.crouchToggle = false;
   stopHoldAttack(); stopHoldPlace();
   document.body.classList.remove('started', 'game-over', 'photo-mode', 'ui-edit', 'climbing', 'flying', 'modal-open');
   const hud = $('#hud'); if (hud) { hud.classList.remove('visible'); hud.setAttribute('aria-hidden', 'true'); }
@@ -10579,13 +10601,17 @@ function bindInput() {
     jumpBtn.addEventListener('pointerdown', e => { if (!PLAYER.started) return; e.preventDefault(); e.stopPropagation(); PLAYER.flyHoldUp = true; handleJumpPress(); jumpBtn.classList.add('pressed'); setTimeout(() => jumpBtn.classList.remove('pressed'), 130); });
     jumpBtn.addEventListener('pointerup', endHold); jumpBtn.addEventListener('pointercancel', endHold); jumpBtn.addEventListener('lostpointercapture', endHold);
   }
-  // 蹲下 / 向下飞（手机）：普通状态按住蹲下，飞行时按住向下飞
+  // 蹲下 / 向下飞（手机）：普通状态「点一下」切换蹲下（保持蹲下，直到再点一次或跳跃）；
+  // 飞行时按住按钮 = 向下飞（松开就停）
   if (crouchBtn) {
     const endCrouch = () => { PLAYER.crouchHold = false; crouchBtn.classList.remove('pressed'); };
     crouchBtn.addEventListener('pointerdown', e => {
       if (!PLAYER.started || GAME.over) return;
       e.preventDefault(); e.stopPropagation();
-      PLAYER.crouchHold = true; crouchBtn.classList.add('pressed');
+      if (PLAYER.fly) { PLAYER.crouchHold = true; crouchBtn.classList.add('pressed'); return; }
+      PLAYER.crouchToggle = !PLAYER.crouchToggle;     // 点一下蹲下，再点一下站起
+      crouchBtn.classList.toggle('on', PLAYER.crouchToggle);
+      crouchBtn.classList.add('pressed'); setTimeout(() => crouchBtn.classList.remove('pressed'), 140);
     });
     crouchBtn.addEventListener('pointerup', endCrouch); crouchBtn.addEventListener('pointercancel', endCrouch); crouchBtn.addEventListener('lostpointercapture', endCrouch);
   }
@@ -10679,8 +10705,9 @@ function currentInput() {
   if (len > 1) { f /= len; s /= len; }
   // 用户要求：手机端和电脑端都自动疾跑（不再需要 Shift 或疾跑按钮）
   sprint = true;
-  // 蹲下 / 向下飞：电脑按住 Shift（左右都行），手机按住右下角「蹲下 / 向下飞」按钮
-  const crouch = !!(PLAYER.keys.ShiftLeft || PLAYER.keys.ShiftRight || PLAYER.crouchHold);
+  // 蹲下 / 向下飞：电脑按住 Shift（左右都行）；手机「蹲下」按钮是点一下切换（一直蹲着，直到再点一次 / 跳跃），
+  // 飞行时则是按住「向下飞」
+  const crouch = !!(PLAYER.keys.ShiftLeft || PLAYER.keys.ShiftRight || PLAYER.crouchHold || PLAYER.crouchToggle);
   return { f, s, sprint, crouch, mag: Math.min(1, Math.hypot(f, s)) };
 }
 
@@ -10688,6 +10715,13 @@ function currentInput() {
 function moveAxis(axis, delta) {
   if (Math.abs(delta) < 1e-6) return null;
   const prev = PLAYER[axis];
+  // 蹲在方块边缘时不会掉下去（和我的世界一样）：蹲下时如果这一轴再往前就没有支撑了，就停住
+  if (PLAYER.crouching && PLAYER.onGround && PLAYER.state === 'walk') {
+    const nx = axis === 'x' ? PLAYER.x + delta : PLAYER.x;
+    const nz = axis === 'z' ? PLAYER.z + delta : PLAYER.z;
+    // yArg 取脚底上方一点点（+step），这样蹲着也能上台阶，但不会走出没有支撑的边缘
+    if (supportBelow(nx, nz, PLAYER.y + 0.06 + PLAYER.step) < PLAYER.y - 0.08) return null;
+  }
   PLAYER[axis] += delta;
   let blockers = [], maxStepTop = PLAYER.y;
   for (const c of COLLIDERS) {
@@ -10811,10 +10845,13 @@ function updatePlayerPhysics(dt, input) {
 
 function tryJump() {
   if (!PLAYER.started || PLAYER.paused) return;
+  if (PLAYER.crouchToggle) { PLAYER.crouchToggle = false; const cb = $('#btn-crouch'); if (cb) cb.classList.remove('on'); }   // 跳跃起身（调试接口 tryJump 也生效）
   if (PLAYER.state === 'climb') { exitClimbJump(); return; }
   if (PLAYER.onGround) {
     // 跳跃高度约 1.25 格（和我的世界一样）：跳到最高点时碰撞箱能离开 1m 方块，可以在脚下放方块
     PLAYER.vy = 7.0; PLAYER.onGround = false;
+    PLAYER.crouchToggle = false; PLAYER.crouchHold = false;
+    const cb = $('#btn-crouch'); if (cb) cb.classList.remove('on');
     if (typeof spawnSplash === 'function' && ENV.current.wetness > 0.5 && PLAYER.y < 0.2 && puddleAt(PLAYER.x, PLAYER.z)) spawnSplash(PLAYER.x, PLAYER.y + 0.05, PLAYER.z, 0.6, 4);
   }
 }
@@ -10827,7 +10864,8 @@ function setFlight(on, silent = false) {
   if (on) {
     PLAYER.onGround = false; PLAYER.vy = 2.1; PLAYER.climbCand = null; PLAYER.climbCooldown = 0.2;
     document.body.classList.add('flying');
-    PLAYER.crouching = false;
+    PLAYER.crouching = false; PLAYER.crouchToggle = false;
+    const cb = $('#btn-crouch'); if (cb) cb.classList.remove('on');
     // 起飞 / 自由落体不再弹顶部提示：准星变色、按钮文案变成「向下飞」已经足够明显
   } else {
     PLAYER.vy = Math.min(0, PLAYER.vy || 0);
@@ -10837,6 +10875,11 @@ function setFlight(on, silent = false) {
 }
 function handleJumpPress() {
   if (!PLAYER.started || PLAYER.paused || GAME.over) return;
+  // 跳跃会取消手机端「蹲下」按钮的持续蹲下状态（也取消按住式的蹲下），和我的世界一样：跳起来就站起来
+  if (PLAYER.crouchToggle || PLAYER.crouchHold) {
+    PLAYER.crouchToggle = false; PLAYER.crouchHold = false;
+    const cb = $('#btn-crouch'); if (cb) cb.classList.remove('on');
+  }
   const now = performance.now() / 1000;
   const dbl = now - (PLAYER.lastJumpTap || -9) < 0.32;
   if (GAME.pvp) { PLAYER.lastJumpTap = now; tryJump(); return; }      // PVP 不能飞
@@ -11056,7 +11099,7 @@ function updatePlaceName(force = false) {
   if (force || key !== PLAYER.placeKey) {
     PLAYER.placeKey = key; PLAYER.placeName = name; PLAYER.placeSub = sub;
     const nEl = $('#loc-name'), sEl = $('#loc-sub');
-    if (nEl) nEl.textContent = name; if (sEl) sEl.textContent = sub;
+    if (nEl) animateLocChip(nEl, name); if (sEl) sEl.textContent = sub;
     if (!force && PLAYER.started) {
       const now = performance.now();
       if (now - (PLAYER.lastPlaceToast || 0) > 1800) {
@@ -11064,6 +11107,24 @@ function updatePlaceName(force = false) {
       }
     }
   }
+}
+
+/** 左上角地点标签：文字变长/变短时（如进入攀爬显示「攀爬中 · 向上」）平滑过渡胶囊宽度，不突兀 */
+function animateLocChip(nEl, text) {
+  if (!nEl || nEl.textContent === text) return;
+  const pill = nEl.closest ? nEl.closest('.loc-main') : null;
+  const fromW = pill ? pill.getBoundingClientRect().width : 0;
+  // 上一次宽度动画还没结束时先取消，避免新动画按“动画中途的宽度”算目标值
+  if (pill && pill.getAnimations) { try { pill.getAnimations().forEach(a => { if (a.effect && a.effect.target === pill) a.cancel(); }); } catch (e) { } }
+  nEl.textContent = text;
+  if (!pill || !pill.animate) return;
+  const toW = pill.getBoundingClientRect().width;
+  if (!(fromW > 0) || Math.abs(toW - fromW) < 0.5) return;
+  if (typeof uiReduceMotion === 'function' && uiReduceMotion()) return;
+  pill.animate(
+    [{ width: fromW + 'px' }, { width: toW + 'px' }],
+    { duration: 300, easing: 'cubic-bezier(.2,.8,.3,1)' }
+  );
 }
 
 /* ------------------------------ 相机与每帧更新 ------------------------------ */
@@ -11538,7 +11599,7 @@ function saveScreenshot() {
 
 /* ===== 70-ui.js ===== */
 /* ==========================================================================
-   70 — 界面：季节 / 天气面板、指南针、小地图、弹窗、设置与提示
+   70 — 界面：季节 / 天气面板、小地图、弹窗、设置与提示
    ========================================================================== */
 const APP_SETTINGS = { quality: 'medium', controls: 'auto', sensitivity: 1.0, audio: true, bob: true, enhance: false, renderDistance: 6, uncapped: false, volleyballDiameter: 0.21, uiPos: {}, uiSize: {} };
 
@@ -11590,8 +11651,6 @@ function refreshEnvUI() {
   $$('#weather-options .env-btn').forEach(b => b.classList.toggle('active', b.dataset.weather === ENV.weather));
   // 天气按钮图标
   const btn = $('#btn-env'); if (btn) btn.setAttribute('aria-label', `天气与季节：${w.name}，${s.name}`);
-  // 刷新指南针/地图颜色以外的动态文字
-  updateCompassHeading();
 }
 
 function updateQualityUI() {
@@ -11868,55 +11927,6 @@ function togglePhotoMode(force) {
   } else if (typeof showToast === 'function') showToast('已恢复界面', 'info');
 }
 
-/* ------------------------------ 指南针 ------------------------------ */
-let compassMarksBuilt = false, compassPPD = 2.05;
-function buildCompass() {
-  const track = $('#compass-track'); if (!track) return;
-  const dirs = { 0: ['北', 'N'], 90: ['东', 'E'], 180: ['南', 'S'], 270: ['西', 'W'], 45: ['东北', ''], 135: ['东南', ''], 225: ['西南', ''], 315: ['西北', ''] };
-  const frag = document.createDocumentFragment();
-  for (let a = -360; a <= 720; a += 15) {
-    const norm = ((a % 360) + 360) % 360;
-    const major = norm % 90 === 0;
-    const mid = norm % 45 === 0 && !major;
-    if (!major && !mid) {
-      const tick = document.createElement('i'); tick.className = 'compass-mark tick'; tick.style.left = `${a * compassPPD}px`; frag.appendChild(tick);
-      continue;
-    }
-    const d = dirs[norm];
-    const el = document.createElement('div'); el.className = 'compass-mark' + (major ? ' major' : ' mid');
-    el.style.left = `${a * compassPPD}px`;
-    if (d) el.innerHTML = `<b>${d[0]}</b>${d[1] ? `<span>${d[1]}</span>` : ''}`;
-    else el.innerHTML = `<b style="font-size:11px;color:#a9bdb2">${norm}°</b>`;
-    frag.appendChild(el);
-  }
-  track.appendChild(frag);
-  compassMarksBuilt = true;
-}
-const DIR_NAMES = ['北', '东北', '东', '东南', '南', '西南', '西', '西北'];
-const DIR_LETTERS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-function getHeading() { let h = (-PLAYER.yaw * 180 / Math.PI) % 360; if (h < 0) h += 360; return h; }
-function updateCompass() {
-  if (!compassMarksBuilt) return;
-  const track = $('#compass-track'); if (!track) return;
-  const heading = getHeading();
-  // 让 0° 在中心附近的连续滚动：使用 heading 的近似来回绕
-  let display = heading;
-  const prev = PLAYER._displayHeading;
-  if (prev !== undefined) {
-    while (display - prev > 180) display -= 360;
-    while (display - prev < -180) display += 360;
-  }
-  PLAYER._displayHeading = display;
-  track.style.transform = `translateX(${-display * compassPPD}px)`;
-  updateCompassHeading();
-}
-function updateCompassHeading() {
-  const el = $('#compass-heading'); if (!el) return;
-  const h = getHeading();
-  const idx = Math.round(h / 45) % 8;
-  el.textContent = `${DIR_NAMES[idx]} · ${DIR_LETTERS[idx]}  ${String(Math.round(h)).padStart(3, '0')}°`;
-}
-
 /* ------------------------------ 小地图 ------------------------------ */
 const MAP = { base: null, ctx: null, canvas: null, last: 0, logicalW: 352, logicalH: 300 };
 const MAP_BOUNDS = { x0: -53, x1: 47, z0: -23, z1: 69 };
@@ -12074,7 +12084,6 @@ function initUI() {
   PLAYER.bobEnabled = APP_SETTINGS.bob;
   PLAYER.controlPref = APP_SETTINGS.controls;
   ENV.onChange = refreshEnvUI;
-  buildCompass();
   MAP.canvas = $('#minimap-canvas'); if (MAP.canvas) { MAP.ctx = MAP.canvas.getContext('2d'); buildMinimapBase(); }
   applyMode();
   refreshEnvUI();
@@ -12316,7 +12325,6 @@ function clickSound() {
 }
 
 function updateHUD(dt, t) {
-  updateCompass();
   drawMinimap(t);
   if (typeof PLAYER !== 'undefined' && PLAYER.started) {
     // 按钮状态

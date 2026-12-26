@@ -1,5 +1,5 @@
 /* ==========================================================================
-   70 — 界面：季节 / 天气面板、指南针、小地图、弹窗、设置与提示
+   70 — 界面：季节 / 天气面板、小地图、弹窗、设置与提示
    ========================================================================== */
 const APP_SETTINGS = { quality: 'medium', controls: 'auto', sensitivity: 1.0, audio: true, bob: true, enhance: false, renderDistance: 6, uncapped: false, volleyballDiameter: 0.21, uiPos: {}, uiSize: {} };
 
@@ -51,8 +51,6 @@ function refreshEnvUI() {
   $$('#weather-options .env-btn').forEach(b => b.classList.toggle('active', b.dataset.weather === ENV.weather));
   // 天气按钮图标
   const btn = $('#btn-env'); if (btn) btn.setAttribute('aria-label', `天气与季节：${w.name}，${s.name}`);
-  // 刷新指南针/地图颜色以外的动态文字
-  updateCompassHeading();
 }
 
 function updateQualityUI() {
@@ -329,55 +327,6 @@ function togglePhotoMode(force) {
   } else if (typeof showToast === 'function') showToast('已恢复界面', 'info');
 }
 
-/* ------------------------------ 指南针 ------------------------------ */
-let compassMarksBuilt = false, compassPPD = 2.05;
-function buildCompass() {
-  const track = $('#compass-track'); if (!track) return;
-  const dirs = { 0: ['北', 'N'], 90: ['东', 'E'], 180: ['南', 'S'], 270: ['西', 'W'], 45: ['东北', ''], 135: ['东南', ''], 225: ['西南', ''], 315: ['西北', ''] };
-  const frag = document.createDocumentFragment();
-  for (let a = -360; a <= 720; a += 15) {
-    const norm = ((a % 360) + 360) % 360;
-    const major = norm % 90 === 0;
-    const mid = norm % 45 === 0 && !major;
-    if (!major && !mid) {
-      const tick = document.createElement('i'); tick.className = 'compass-mark tick'; tick.style.left = `${a * compassPPD}px`; frag.appendChild(tick);
-      continue;
-    }
-    const d = dirs[norm];
-    const el = document.createElement('div'); el.className = 'compass-mark' + (major ? ' major' : ' mid');
-    el.style.left = `${a * compassPPD}px`;
-    if (d) el.innerHTML = `<b>${d[0]}</b>${d[1] ? `<span>${d[1]}</span>` : ''}`;
-    else el.innerHTML = `<b style="font-size:11px;color:#a9bdb2">${norm}°</b>`;
-    frag.appendChild(el);
-  }
-  track.appendChild(frag);
-  compassMarksBuilt = true;
-}
-const DIR_NAMES = ['北', '东北', '东', '东南', '南', '西南', '西', '西北'];
-const DIR_LETTERS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-function getHeading() { let h = (-PLAYER.yaw * 180 / Math.PI) % 360; if (h < 0) h += 360; return h; }
-function updateCompass() {
-  if (!compassMarksBuilt) return;
-  const track = $('#compass-track'); if (!track) return;
-  const heading = getHeading();
-  // 让 0° 在中心附近的连续滚动：使用 heading 的近似来回绕
-  let display = heading;
-  const prev = PLAYER._displayHeading;
-  if (prev !== undefined) {
-    while (display - prev > 180) display -= 360;
-    while (display - prev < -180) display += 360;
-  }
-  PLAYER._displayHeading = display;
-  track.style.transform = `translateX(${-display * compassPPD}px)`;
-  updateCompassHeading();
-}
-function updateCompassHeading() {
-  const el = $('#compass-heading'); if (!el) return;
-  const h = getHeading();
-  const idx = Math.round(h / 45) % 8;
-  el.textContent = `${DIR_NAMES[idx]} · ${DIR_LETTERS[idx]}  ${String(Math.round(h)).padStart(3, '0')}°`;
-}
-
 /* ------------------------------ 小地图 ------------------------------ */
 const MAP = { base: null, ctx: null, canvas: null, last: 0, logicalW: 352, logicalH: 300 };
 const MAP_BOUNDS = { x0: -53, x1: 47, z0: -23, z1: 69 };
@@ -535,7 +484,6 @@ function initUI() {
   PLAYER.bobEnabled = APP_SETTINGS.bob;
   PLAYER.controlPref = APP_SETTINGS.controls;
   ENV.onChange = refreshEnvUI;
-  buildCompass();
   MAP.canvas = $('#minimap-canvas'); if (MAP.canvas) { MAP.ctx = MAP.canvas.getContext('2d'); buildMinimapBase(); }
   applyMode();
   refreshEnvUI();
@@ -777,7 +725,6 @@ function clickSound() {
 }
 
 function updateHUD(dt, t) {
-  updateCompass();
   drawMinimap(t);
   if (typeof PLAYER !== 'undefined' && PLAYER.started) {
     // 按钮状态

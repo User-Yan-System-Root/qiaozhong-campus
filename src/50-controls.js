@@ -11,7 +11,7 @@ const PLAYER = {
   lookSens: 1.0, camY: 1.68, fov: 70, dragging: false, lookTouchId: null, lastLookX: 0, lastLookY: 0,
   testMode: false, placeKey: '', placeName: '校门 · 迎宾广场', placeSub: '侨城东街 4 号 · 深圳南山',
   fly: false, flyHoldUp: false, lastJumpTap: 0,
-  crouchHold: false, crouching: false,
+  crouchHold: false, crouching: false, crouchToggle: false,
   lastStepTime: 0, introT: 0, speedNow: 0
 };
 const PLAYER_START = { x: 1.8, y: 0, z: 60.2, yaw: 0.06, pitch: -0.02 };
@@ -144,7 +144,7 @@ function resetPlayer() {
   PLAYER.onGround = true; PLAYER.state = 'walk'; PLAYER.climb = null; PLAYER.climbCand = null; PLAYER.climbCooldown = 0;
   PLAYER.camY = PLAYER.y + PLAYER.eye; PLAYER.bobAmt = 0; PLAYER.walkDist = 0;
   PLAYER.fly = false; PLAYER.flyHoldUp = false; PLAYER.lastJumpTap = 0;
-  PLAYER.crouching = false; PLAYER.crouchHold = false;
+  PLAYER.crouching = false; PLAYER.crouchHold = false; PLAYER.crouchToggle = false;
   document.body.classList.remove('climbing', 'flying');
   updateHudClimb();
 }
@@ -162,7 +162,7 @@ function returnToStart() {
   PLAYER.started = false; PLAYER.paused = true; PLAYER.dragLook = false;
   PLAYER.vy = 0; PLAYER.vx = 0; PLAYER.vz = 0;
   PLAYER.keys = {}; PLAYER.joy.x = 0; PLAYER.joy.y = 0; PLAYER.joy.active = false; PLAYER.joy.pointerId = null;
-  PLAYER.lookTouchId = null; PLAYER.dragging = false; PLAYER.crouching = false; PLAYER.crouchHold = false;
+  PLAYER.lookTouchId = null; PLAYER.dragging = false; PLAYER.crouching = false; PLAYER.crouchHold = false; PLAYER.crouchToggle = false;
   stopHoldAttack(); stopHoldPlace();
   document.body.classList.remove('started', 'game-over', 'photo-mode', 'ui-edit', 'climbing', 'flying', 'modal-open');
   const hud = $('#hud'); if (hud) { hud.classList.remove('visible'); hud.setAttribute('aria-hidden', 'true'); }
@@ -534,13 +534,17 @@ function bindInput() {
     jumpBtn.addEventListener('pointerdown', e => { if (!PLAYER.started) return; e.preventDefault(); e.stopPropagation(); PLAYER.flyHoldUp = true; handleJumpPress(); jumpBtn.classList.add('pressed'); setTimeout(() => jumpBtn.classList.remove('pressed'), 130); });
     jumpBtn.addEventListener('pointerup', endHold); jumpBtn.addEventListener('pointercancel', endHold); jumpBtn.addEventListener('lostpointercapture', endHold);
   }
-  // 蹲下 / 向下飞（手机）：普通状态按住蹲下，飞行时按住向下飞
+  // 蹲下 / 向下飞（手机）：普通状态「点一下」切换蹲下（保持蹲下，直到再点一次或跳跃）；
+  // 飞行时按住按钮 = 向下飞（松开就停）
   if (crouchBtn) {
     const endCrouch = () => { PLAYER.crouchHold = false; crouchBtn.classList.remove('pressed'); };
     crouchBtn.addEventListener('pointerdown', e => {
       if (!PLAYER.started || GAME.over) return;
       e.preventDefault(); e.stopPropagation();
-      PLAYER.crouchHold = true; crouchBtn.classList.add('pressed');
+      if (PLAYER.fly) { PLAYER.crouchHold = true; crouchBtn.classList.add('pressed'); return; }
+      PLAYER.crouchToggle = !PLAYER.crouchToggle;     // 点一下蹲下，再点一下站起
+      crouchBtn.classList.toggle('on', PLAYER.crouchToggle);
+      crouchBtn.classList.add('pressed'); setTimeout(() => crouchBtn.classList.remove('pressed'), 140);
     });
     crouchBtn.addEventListener('pointerup', endCrouch); crouchBtn.addEventListener('pointercancel', endCrouch); crouchBtn.addEventListener('lostpointercapture', endCrouch);
   }
@@ -634,8 +638,9 @@ function currentInput() {
   if (len > 1) { f /= len; s /= len; }
   // 用户要求：手机端和电脑端都自动疾跑（不再需要 Shift 或疾跑按钮）
   sprint = true;
-  // 蹲下 / 向下飞：电脑按住 Shift（左右都行），手机按住右下角「蹲下 / 向下飞」按钮
-  const crouch = !!(PLAYER.keys.ShiftLeft || PLAYER.keys.ShiftRight || PLAYER.crouchHold);
+  // 蹲下 / 向下飞：电脑按住 Shift（左右都行）；手机「蹲下」按钮是点一下切换（一直蹲着，直到再点一次 / 跳跃），
+  // 飞行时则是按住「向下飞」
+  const crouch = !!(PLAYER.keys.ShiftLeft || PLAYER.keys.ShiftRight || PLAYER.crouchHold || PLAYER.crouchToggle);
   return { f, s, sprint, crouch, mag: Math.min(1, Math.hypot(f, s)) };
 }
 
@@ -643,6 +648,13 @@ function currentInput() {
 function moveAxis(axis, delta) {
   if (Math.abs(delta) < 1e-6) return null;
   const prev = PLAYER[axis];
+  // 蹲在方块边缘时不会掉下去（和我的世界一样）：蹲下时如果这一轴再往前就没有支撑了，就停住
+  if (PLAYER.crouching && PLAYER.onGround && PLAYER.state === 'walk') {
+    const nx = axis === 'x' ? PLAYER.x + delta : PLAYER.x;
+    const nz = axis === 'z' ? PLAYER.z + delta : PLAYER.z;
+    // yArg 取脚底上方一点点（+step），这样蹲着也能上台阶，但不会走出没有支撑的边缘
+    if (supportBelow(nx, nz, PLAYER.y + 0.06 + PLAYER.step) < PLAYER.y - 0.08) return null;
+  }
   PLAYER[axis] += delta;
   let blockers = [], maxStepTop = PLAYER.y;
   for (const c of COLLIDERS) {
@@ -766,10 +778,13 @@ function updatePlayerPhysics(dt, input) {
 
 function tryJump() {
   if (!PLAYER.started || PLAYER.paused) return;
+  if (PLAYER.crouchToggle) { PLAYER.crouchToggle = false; const cb = $('#btn-crouch'); if (cb) cb.classList.remove('on'); }   // 跳跃起身（调试接口 tryJump 也生效）
   if (PLAYER.state === 'climb') { exitClimbJump(); return; }
   if (PLAYER.onGround) {
     // 跳跃高度约 1.25 格（和我的世界一样）：跳到最高点时碰撞箱能离开 1m 方块，可以在脚下放方块
     PLAYER.vy = 7.0; PLAYER.onGround = false;
+    PLAYER.crouchToggle = false; PLAYER.crouchHold = false;
+    const cb = $('#btn-crouch'); if (cb) cb.classList.remove('on');
     if (typeof spawnSplash === 'function' && ENV.current.wetness > 0.5 && PLAYER.y < 0.2 && puddleAt(PLAYER.x, PLAYER.z)) spawnSplash(PLAYER.x, PLAYER.y + 0.05, PLAYER.z, 0.6, 4);
   }
 }
@@ -782,7 +797,8 @@ function setFlight(on, silent = false) {
   if (on) {
     PLAYER.onGround = false; PLAYER.vy = 2.1; PLAYER.climbCand = null; PLAYER.climbCooldown = 0.2;
     document.body.classList.add('flying');
-    PLAYER.crouching = false;
+    PLAYER.crouching = false; PLAYER.crouchToggle = false;
+    const cb = $('#btn-crouch'); if (cb) cb.classList.remove('on');
     // 起飞 / 自由落体不再弹顶部提示：准星变色、按钮文案变成「向下飞」已经足够明显
   } else {
     PLAYER.vy = Math.min(0, PLAYER.vy || 0);
@@ -792,6 +808,11 @@ function setFlight(on, silent = false) {
 }
 function handleJumpPress() {
   if (!PLAYER.started || PLAYER.paused || GAME.over) return;
+  // 跳跃会取消手机端「蹲下」按钮的持续蹲下状态（也取消按住式的蹲下），和我的世界一样：跳起来就站起来
+  if (PLAYER.crouchToggle || PLAYER.crouchHold) {
+    PLAYER.crouchToggle = false; PLAYER.crouchHold = false;
+    const cb = $('#btn-crouch'); if (cb) cb.classList.remove('on');
+  }
   const now = performance.now() / 1000;
   const dbl = now - (PLAYER.lastJumpTap || -9) < 0.32;
   if (GAME.pvp) { PLAYER.lastJumpTap = now; tryJump(); return; }      // PVP 不能飞
@@ -1011,7 +1032,7 @@ function updatePlaceName(force = false) {
   if (force || key !== PLAYER.placeKey) {
     PLAYER.placeKey = key; PLAYER.placeName = name; PLAYER.placeSub = sub;
     const nEl = $('#loc-name'), sEl = $('#loc-sub');
-    if (nEl) nEl.textContent = name; if (sEl) sEl.textContent = sub;
+    if (nEl) animateLocChip(nEl, name); if (sEl) sEl.textContent = sub;
     if (!force && PLAYER.started) {
       const now = performance.now();
       if (now - (PLAYER.lastPlaceToast || 0) > 1800) {
@@ -1019,6 +1040,24 @@ function updatePlaceName(force = false) {
       }
     }
   }
+}
+
+/** 左上角地点标签：文字变长/变短时（如进入攀爬显示「攀爬中 · 向上」）平滑过渡胶囊宽度，不突兀 */
+function animateLocChip(nEl, text) {
+  if (!nEl || nEl.textContent === text) return;
+  const pill = nEl.closest ? nEl.closest('.loc-main') : null;
+  const fromW = pill ? pill.getBoundingClientRect().width : 0;
+  // 上一次宽度动画还没结束时先取消，避免新动画按“动画中途的宽度”算目标值
+  if (pill && pill.getAnimations) { try { pill.getAnimations().forEach(a => { if (a.effect && a.effect.target === pill) a.cancel(); }); } catch (e) { } }
+  nEl.textContent = text;
+  if (!pill || !pill.animate) return;
+  const toW = pill.getBoundingClientRect().width;
+  if (!(fromW > 0) || Math.abs(toW - fromW) < 0.5) return;
+  if (typeof uiReduceMotion === 'function' && uiReduceMotion()) return;
+  pill.animate(
+    [{ width: fromW + 'px' }, { width: toW + 'px' }],
+    { duration: 300, easing: 'cubic-bezier(.2,.8,.3,1)' }
+  );
 }
 
 /* ------------------------------ 相机与每帧更新 ------------------------------ */
