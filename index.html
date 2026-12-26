@@ -8709,12 +8709,15 @@ function updateProjectiles(dt) {
     if (def.ball) { e.group.rotation.x += e.vz * dt * 4; e.group.rotation.z -= e.vx * dt * 4; }
     // 普通球停稳后回到可拾取状态（排球一直满能量弹跳，不会停下）
     const speed = Math.hypot(e.vx, e.vy, e.vz);
-    if (e.kind !== 'volleyball' && e.age > 0.35 && speed < 0.9 && Math.abs(e.y - (surf + r)) < 0.06) {
+    const onGroundBall = Math.abs(e.y - (surf + r)) < 0.06;
+    if (e.kind !== 'volleyball' && e.age > 0.35 && speed < 0.9 && onGroundBall) {
       e.state = 'world'; e.vx = 0; e.vy = 0; e.vz = 0;
       e.y = surf + r; e.group.position.set(e.x, e.y, e.z);
       e.hitSet = null;
     }
-    if (e.age > 14) { e.state = 'world'; e.vx = e.vy = e.vz = 0; e.hitSet = null; }
+    // 兜底：只在球已经落在地面附近时才把它转为可拾取状态；以前到 14 秒就无条件把速度清零，
+    // 排球在空中弹跳 / 被抛上天后超过 14 秒就会在半空中突然静止卡住（它不是永动物体，会像冻住一样）
+    if (e.kind !== 'volleyball' && e.age > 14 && onGroundBall) { e.state = 'world'; e.vx = e.vy = e.vz = 0; e.hitSet = null; }
   }
 }
 
