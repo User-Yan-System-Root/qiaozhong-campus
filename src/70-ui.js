@@ -15,7 +15,7 @@ function loadSettings() {
       const s = JSON.parse(raw);
       if (['low', 'medium', 'high'].includes(s.quality)) APP_SETTINGS.quality = s.quality;
       if (['auto', 'desktop', 'mobile'].includes(s.controls)) APP_SETTINGS.controls = s.controls;
-      if (typeof s.sensitivity === 'number') APP_SETTINGS.sensitivity = clamp(s.sensitivity, 0.4, 1.8);
+      if (typeof s.sensitivity === 'number' && isFinite(s.sensitivity)) APP_SETTINGS.sensitivity = clamp(s.sensitivity, 0.4, 5.0);
       if (typeof s.audio === 'boolean') APP_SETTINGS.audio = s.audio;
       if (typeof s.bob === 'boolean') APP_SETTINGS.bob = s.bob;
       if (typeof s.enhance === 'boolean') APP_SETTINGS.enhance = s.enhance;
@@ -118,6 +118,25 @@ function updatePvpHud() {
 function updateFpsUI() {
   const t = $('#fps-toggle'); if (t) t.classList.toggle('on', !!APP_SETTINGS.uncapped);
 }
+/** 视角灵敏度：40%–500%，设置页入口按钮 + 专门页面（百分比数字可点击输入） */
+function updateSensUI() {
+  const pct = Math.round((APP_SETTINGS.sensitivity || 1) * 100);
+  const pctEl = $('#sens-pct'); if (pctEl && !pctEl.hidden) pctEl.textContent = pct;
+  const row = $('#sens-row-value'); if (row) row.textContent = pct + '%';
+  const times = $('#sens-times');
+  if (times) times.textContent = (Math.round(pct) / 100).toFixed(2).replace(/0$/, '') + '×';
+  const range = $('#sens-range');
+  if (range && Math.round(Number(range.value)) !== pct) range.value = pct;
+}
+function setSensitivityPct(value) {
+  let pct = Number(value);
+  if (!isFinite(pct)) return;
+  pct = Math.round(clamp(pct, 40, 500));
+  APP_SETTINGS.sensitivity = pct / 100;
+  PLAYER.lookSens = APP_SETTINGS.sensitivity;
+  if (typeof saveSettings === 'function') saveSettings();
+  updateSensUI();
+}
 function updateVolleyUI() {
   const panel = $('#volley-panel'); if (!panel) return;
   const s = (typeof INV !== 'undefined') ? INV.hotbar[INV.sel] : null;
@@ -151,6 +170,19 @@ function uiMorphPalette(origin) {
   if (origin && origin.classList && origin.classList.contains('btn-small') && origin.classList.contains('gold')) return { bg: '#d8a95c', border: 'rgba(255,255,255,0.45)', shadow: '0 8px 20px rgba(233,185,114,0.3)' };
   return { bg: 'rgba(22,38,32,0.94)', border: 'rgba(255,255,255,0.22)', shadow: '0 6px 18px rgba(0,0,0,0.35)' };
 }
+/** 弹窗形变层：一个带圆角的色块 + 渐变色内层（最后淡入成弹窗卡片的渐变背景） */
+const MODAL_CARD_RADIUS = 24;
+const MODAL_CARD_BG = 'rgb(13,24,20)';
+const MODAL_CARD_SHADOW = '0 30px 80px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.12)';
+function cssPx(v) { return v + 'px'; }
+function makeMorphSurface(rect, radius, bg, shadow) {
+  const morph = document.createElement('div'); morph.className = 'morph';
+  Object.assign(morph.style, { left: cssPx(rect.left), top: cssPx(rect.top), width: cssPx(rect.width), height: cssPx(rect.height), borderRadius: cssPx(radius), backgroundColor: bg, boxShadow: shadow });
+  const grad = document.createElement('div'); grad.className = 'morph-grad';
+  morph.appendChild(grad);
+  document.body.appendChild(morph);
+  return { morph, grad };
+}
 function modalCleanup(m) {
   if (!m) return;
   if (m._morphAnim) { try { m._morphAnim.cancel(); } catch (e) { } m._morphAnim = null; }
@@ -177,23 +209,25 @@ function openModal(id, originEl) {
     const E = card.getBoundingClientRect();
     if (E.width > 0 && E.height > 0) {
       const pal = uiMorphPalette(originEl);
-      const morph = document.createElement('div'); morph.className = 'morph';
       const r0 = Math.min(S.width, S.height) / 2;
-      const sx = E.width / S.width, sy = E.height / S.height;
-      Object.assign(morph.style, { width: S.width + 'px', height: S.height + 'px', transformOrigin: '0 0', borderRadius: r0 + 'px', background: pal.bg, boxShadow: pal.shadow + ', inset 0 0 0 1px ' + pal.border, transform: `translate(${S.left}px,${S.top}px) scale(1,1)` });
-      document.body.appendChild(morph);
-      // 只用 transform/背景/阴影，不再逐帧改 width/height，避免卡顿
+      const startShadow = pal.shadow + ', inset 0 0 0 1px ' + pal.border;
+      const { morph, grad } = makeMorphSurface(S, r0, pal.bg, startShadow);
+      const dur = UI_ANIM_MS, ease = 'cubic-bezier(.2,.8,.3,1)';
+      // 直接对真实几何做动画：从按钮的矩形/圆角/配色，平滑变成弹窗卡片的大小、圆角和渐变色，
+      // 不再用非等比 scale（会把圆角、阴影一起拉变形，看起来和最终弹窗形状不一样）
       const kf = [
-        { transform: `translate(${S.left}px,${S.top}px) scale(1,1)`, borderRadius: r0 + 'px', background: pal.bg, boxShadow: pal.shadow + ', inset 0 0 0 1px ' + pal.border, offset: 0 },
-        { transform: `translate(${S.left}px,${S.top}px) scale(${sx * 0.96}, 1)`, borderRadius: '18px', offset: 0.38 },
-        { transform: `translate(${E.left}px,${E.top + E.height * 0.12}px) scale(${sx * 0.98}, ${sy * 0.88})`, borderRadius: '22px', background: '#243b32', offset: 0.74 },
-        { transform: `translate(${E.left}px,${E.top}px) scale(${sx}, ${sy})`, borderRadius: '24px', background: '#13261f', boxShadow: '0 30px 80px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.12)', offset: 1 }
+        { left: cssPx(S.left), top: cssPx(S.top), width: cssPx(S.width), height: cssPx(S.height), borderRadius: cssPx(r0), backgroundColor: pal.bg, boxShadow: startShadow, offset: 0 },
+        { left: cssPx(E.left), top: cssPx(E.top), width: cssPx(E.width), height: cssPx(E.height), borderRadius: cssPx(MODAL_CARD_RADIUS), backgroundColor: MODAL_CARD_BG, boxShadow: MODAL_CARD_SHADOW, offset: 1 }
       ];
       let done = false;
-      const finish = () => { if (done) return; done = true; try { morph.remove(); } catch (e) { } m.classList.remove('morphing'); m.classList.add('revealed'); m._morphEl = null; m._morphAnim = null; };
-      try { const a = morph.animate(kf, { duration: UI_ANIM_MS, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' }); m._morphAnim = a; a.onfinish = finish; } catch (e) { }
+      const finish = () => { if (done || m._morphEl !== morph) return; done = true; try { morph.remove(); } catch (e) { } m.classList.remove('morphing'); m.classList.add('revealed'); m._morphEl = null; m._morphAnim = null; };
+      try {
+        const a = morph.animate(kf, { duration: dur, easing: ease, fill: 'forwards' });
+        grad.animate([{ opacity: 0 }, { opacity: 1 }], { duration: dur, easing: ease, fill: 'forwards' });
+        m._morphAnim = a; a.onfinish = finish;
+      } catch (e) { }
       m._morphEl = morph;
-      setTimeout(finish, UI_ANIM_MS + 140);
+      setTimeout(finish, dur + 160);
     } else { m.classList.remove('morphing'); m.classList.add('revealed'); }
   } else m.classList.add('revealed');
   m.querySelector('.modal-card')?.focus?.();
@@ -209,18 +243,23 @@ function closeModal(id, immediate) {
   if (canMorph && E && E.width > 0) {
     const S = origin.getBoundingClientRect();
     const pal = uiMorphPalette(origin);
-    const morph = document.createElement('div'); morph.className = 'morph';
     const r0 = Math.min(S.width, S.height) / 2;
-    const sx = S.width / E.width, sy = S.height / E.height;
-    Object.assign(morph.style, { width: E.width + 'px', height: E.height + 'px', transformOrigin: '0 0', borderRadius: '24px', background: '#13261f', boxShadow: '0 30px 80px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.12)', transform: `translate(${E.left}px,${E.top}px) scale(1,1)` });
-    document.body.appendChild(morph);
+    const endShadow = pal.shadow + ', inset 0 0 0 1px ' + pal.border;
+    const { morph, grad } = makeMorphSurface(E, MODAL_CARD_RADIUS, MODAL_CARD_BG, MODAL_CARD_SHADOW);
+    grad.style.opacity = '1';
+    const dur = UI_ANIM_MS, ease = 'cubic-bezier(.2,.8,.3,1)';
+    // 正向形变的逆过程：卡片的大小/圆角/渐变色平滑缩回按钮的形状和颜色
     const kf = [
-      { transform: `translate(${E.left}px,${E.top}px) scale(1,1)`, borderRadius: '24px', background: '#13261f', boxShadow: '0 30px 80px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.12)', opacity: 1, offset: 0 },
-      { transform: `translate(${S.left}px,${S.top}px) scale(${sx * 1.15}, ${sy * 0.95})`, borderRadius: '16px', background: pal.bg, boxShadow: pal.shadow, opacity: 1, offset: 0.72 },
-      { transform: `translate(${S.left}px,${S.top}px) scale(${sx}, ${sy})`, borderRadius: r0 + 'px', background: pal.bg, boxShadow: pal.shadow, opacity: 0, offset: 1 }
+      { left: cssPx(E.left), top: cssPx(E.top), width: cssPx(E.width), height: cssPx(E.height), borderRadius: cssPx(MODAL_CARD_RADIUS), backgroundColor: MODAL_CARD_BG, boxShadow: MODAL_CARD_SHADOW, opacity: 1, offset: 0 },
+      { left: cssPx(S.left), top: cssPx(S.top), width: cssPx(S.width), height: cssPx(S.height), borderRadius: cssPx(r0), backgroundColor: pal.bg, boxShadow: endShadow, opacity: 1, offset: 0.74 },
+      { left: cssPx(S.left), top: cssPx(S.top), width: cssPx(S.width), height: cssPx(S.height), borderRadius: cssPx(r0), backgroundColor: pal.bg, boxShadow: endShadow, opacity: 0, offset: 1 }
     ];
-    try { const a = morph.animate(kf, { duration: UI_ANIM_MS, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' }); a.onfinish = () => { try { morph.remove(); } catch (e) { } }; } catch (e) { }
-    setTimeout(() => { try { morph.remove(); } catch (e) { } }, UI_ANIM_MS + 140);
+    try {
+      const a = morph.animate(kf, { duration: dur, easing: ease, fill: 'forwards' });
+      grad.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur, easing: ease, fill: 'forwards' });
+      a.onfinish = () => { try { morph.remove(); } catch (e) { } };
+    } catch (e) { }
+    setTimeout(() => { try { morph.remove(); } catch (e) { } }, dur + 160);
   }
   if (!document.querySelector('.modal.open')) {
     document.body.classList.remove('modal-open');
@@ -408,6 +447,10 @@ function buildMinimapBase() {
 }
 function drawMinimap(t) {
   const canvas = MAP.canvas; if (!canvas) return;
+  // 地图只在打开「校园地图」弹窗时绘制（原来右下角常驻的「校园导览」小地图已去掉）
+  const mapModal = document.getElementById('modal-map');
+  if (!mapModal || !mapModal.classList.contains('open')) return;
+  const here = $('#map-here'); if (here) here.textContent = PLAYER.placeName || '';
   if (t - MAP.last < 0.08) return; MAP.last = t;
   const ctx = MAP.ctx; if (!ctx || !MAP.base) return;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -424,6 +467,65 @@ function drawMinimap(t) {
   ctx.restore();
   // 角色圆点
   ctx.beginPath(); ctx.arc(px, py, 2.2, 0, TAU); ctx.fillStyle = '#fff7e1'; ctx.fill();
+}
+
+/* ------------------------------ 传送锚点 ------------------------------ */
+/* 坐标都在实测过的安全落脚点上（脚底高度、不会被碰撞盒卡住）。点左上角地点标签弹出窗口，
+   条目按离玩家当前位置的远近排序并显示距离，点一下直接传送。 */
+const WAYPOINTS = [
+  { id: 'gate', name: '校门 · 迎宾广场', sub: '校门、校名石与门卫室', x: 1.8, y: 0, z: 60.2, yaw: 0.06 },
+  { id: 'ring', name: '环岛 · 花坛', sub: '中央花坛与环形车道', x: 6, y: 0, z: 47, yaw: 0.4 },
+  { id: 'hall', name: '启明楼 · 一层大厅', sub: '大厅主题展板与荣誉柜', x: -7, y: 0, z: 18, yaw: 0 },
+  { id: 'corridor', name: '启明楼 · 一层走廊', sub: '教室与庭院之间', x: -15, y: 0, z: 14.1, yaw: 0 },
+  { id: 'class_q1', name: '七(1)班 · 教室', sub: '启明楼一层 · 推门即入', x: -24.9, y: 0, z: 17.4, yaw: Math.PI },
+  { id: 'class_q2', name: '七(2)班 · 教室', sub: '启明楼一层 · 推门即入', x: -16.9, y: 0, z: 16.3, yaw: Math.PI },
+  { id: 'class_q3', name: '八(1)班 · 教室', sub: '启明楼一层 · 推门即入', x: -0.5, y: 0, z: 17.4, yaw: Math.PI },
+  { id: 'class_q4', name: '八(2)班 · 教室', sub: '启明楼一层 · 推门即入', x: 7.1, y: 0, z: 16.3, yaw: Math.PI },
+  { id: 'frontRoof', name: '启明楼 · 屋顶天文台', sub: '天文台穹顶与屋顶花园', x: -15, y: 19.2, z: 17.2, yaw: 0.35 },
+  { id: 'frontTerrace', name: '启明楼 · 二层露台', sub: '沿白墙向上，可继续攀爬', x: -15, y: 4.35, z: 24.45, yaw: 0 },
+  { id: 'library', name: '行知楼 · 阅读中心', sub: '图书馆与自习空间', x: 0, y: 0, z: -8.2, yaw: 0 },
+  { id: 'gym', name: '艺术馆 · 多功能会议厅', sub: '教职工大会 · 舞台与艺术展陈', x: -33.5, y: 0, z: 6.7, yaw: 1.57 },
+  { id: 'gymRoof', name: '艺术馆 · 屋顶露台', sub: '粉色遮阳伞与校园全景', x: -37, y: 8.4, z: 7.5, yaw: 0.2 },
+  { id: 'gymU', name: '体育馆 · 地下球场', sub: '篮球场 / 足球场 / 羽毛球场', x: -41, y: -5.2, z: -1, yaw: 0.4 },
+  { id: 'courtyard', name: '中央庭院', sub: '榕树、水池与花境', x: -6, y: 0, z: 8, yaw: 0.3 },
+  { id: 'trees', name: '林荫广场', sub: '树阵、长椅与阳光', x: 28.4, y: 0, z: 46.7, yaw: 0.5 },
+  { id: 'baseball', name: '棒球角', sub: '侨中棒球 · 深圳市高水平运动项目', x: -40, y: 0, z: 35.5, yaw: 0.6 },
+  { id: 'road', name: '校外道路', sub: '沿护栏走 · 翻出护栏王警卫就会追', x: 0, y: 0, z: 78, yaw: 0 },
+  { id: 'playground', name: '操场', sub: '标准 400 米跑道 · 足球场中央', x: 0, y: 0, z: 135, yaw: 0 }
+];
+function fmtWaypointDist(d) { return d < 100 ? d.toFixed(1) + ' m' : Math.round(d) + ' m'; }
+function renderTeleportList() {
+  const list = $('#tp-list'); if (!list) return;
+  const items = WAYPOINTS.map(w => ({ w, d: Math.hypot(w.x - PLAYER.x, w.y - PLAYER.y, w.z - PLAYER.z) })).sort((a, b) => a.d - b.d);
+  list.innerHTML = items.map(({ w, d }) =>
+    `<button type="button" class="tp-item" data-tp="${w.id}">` +
+    `<span class="tp-ico"><svg><use href="#i-pin"/></svg></span>` +
+    `<span class="tp-txt"><span class="tp-name">${w.name}</span><span class="tp-sub">${w.sub}</span></span>` +
+    `<span class="tp-dist">${fmtWaypointDist(d)}</span>` +
+    `<span class="tp-go"><svg><use href="#i-back"/></svg></span>` +
+    `</button>`).join('');
+  list.scrollTop = 0;
+}
+function openTeleportModal(originEl) {
+  if (!PLAYER.started || GAME.over) return;
+  renderTeleportList();
+  openModal('modal-tp', originEl || $('#location-chip'));
+}
+function teleportToWaypoint(id) {
+  const w = WAYPOINTS.find(x => x.id === id); if (!w) return false;
+  if (!PLAYER.started || GAME.over) return false;
+  closeModal('modal-tp');
+  if (PLAYER.fly) setFlight(false, true);
+  if (PLAYER.state === 'climb') { document.body.classList.remove('climbing'); PLAYER.state = 'walk'; PLAYER.climb = null; PLAYER.climbCand = null; if (typeof updateHudClimb === 'function') updateHudClimb(); }
+  PLAYER.x = w.x; PLAYER.y = w.y; PLAYER.z = w.z; PLAYER.yaw = w.yaw || 0; PLAYER.pitch = 0;
+  PLAYER.vx = 0; PLAYER.vy = 0; PLAYER.vz = 0; PLAYER.onGround = true;
+  PLAYER.camY = PLAYER.y + PLAYER.eye; PLAYER.bobAmt = 0; PLAYER.walkDist = 0;
+  PLAYER.crouching = false; PLAYER.flyHoldUp = false; PLAYER.lastJumpTap = 0;
+  if (typeof updatePlaceName === 'function') updatePlaceName(true);
+  if (typeof updateZoneVisibility === 'function') updateZoneVisibility();
+  if (typeof updateRenderDistanceVisibility === 'function') updateRenderDistanceVisibility();
+  if (typeof showToast === 'function') showToast('已传送到 · ' + w.name, 'place');
+  return true;
 }
 
 /* ------------------------------ 初始化 UI ------------------------------ */
@@ -456,6 +558,16 @@ function initUI() {
   $('#btn-help').addEventListener('click', (e) => openModal('modal-help', e.currentTarget));
   $('#btn-settings').addEventListener('click', (e) => openModal('modal-settings', e.currentTarget));
   $('#btn-fullscreen').addEventListener('click', toggleFullscreen);
+  // 地图按钮 → 校园地图弹窗；左上角地点标签 → 传送锚点弹窗
+  const mapBtn = $('#btn-map');
+  if (mapBtn) mapBtn.addEventListener('click', (e) => openModal('modal-map', e.currentTarget));
+  const locChip = $('#location-chip');
+  if (locChip) locChip.addEventListener('click', (e) => openTeleportModal(e.currentTarget));
+  const tpList = $('#tp-list');
+  if (tpList) tpList.addEventListener('click', (e) => {
+    const b = e.target instanceof Element ? e.target.closest('[data-tp]') : null;
+    if (b) teleportToWaypoint(b.dataset.tp);
+  });
   $('#btn-env').addEventListener('click', () => {
     const dock = $('#env-dock');
     if (window.innerWidth <= 900) {
@@ -507,15 +619,39 @@ function initUI() {
     PLAYER.controlPref = b.dataset.controls; APP_SETTINGS.controls = b.dataset.controls; saveSettings(); applyMode(); updateControlsUI();
     showToast('操作方式 · ' + b.textContent, 'info');
   }));
-  const sensRange = $('#sens-range'), sensOut = $('#sens-output');
-  if (sensRange) {
-    sensRange.value = Math.round(APP_SETTINGS.sensitivity * 100);
-    sensOut.textContent = APP_SETTINGS.sensitivity.toFixed(1) + '×';
-    sensRange.addEventListener('input', () => {
-      APP_SETTINGS.sensitivity = Number(sensRange.value) / 100; PLAYER.lookSens = APP_SETTINGS.sensitivity;
-      sensOut.textContent = APP_SETTINGS.sensitivity.toFixed(1) + '×'; saveSettings();
+  // 视角灵敏度：设置页按钮 → 专门页面；滑杆实时生效，点击大号百分比数字可直接输入
+  updateSensUI();
+  const sensEntry = $('#btn-sens-page');
+  if (sensEntry) sensEntry.addEventListener('click', (e) => openModal('modal-sens', e.currentTarget));
+  const sensRange = $('#sens-range');
+  if (sensRange) sensRange.addEventListener('input', () => setSensitivityPct(Number(sensRange.value)));
+  const sensReset = $('#sens-reset');
+  if (sensReset) sensReset.addEventListener('click', () => { setSensitivityPct(100); showToast('视角灵敏度已恢复 100%', 'info'); });
+  const sensValueBtn = $('#sens-value-btn'), sensInput = $('#sens-input'), sensPct = $('#sens-pct');
+  const closeSensInput = () => { if (!sensInput || sensInput.hidden) return; sensInput.hidden = true; if (sensValueBtn) sensValueBtn.hidden = false; updateSensUI(); };
+  const commitSensInput = () => {
+    if (!sensInput || sensInput.hidden) return;
+    const raw = String(sensInput.value).trim();
+    const v = Number(raw);
+    if (raw !== '' && isFinite(v)) { setSensitivityPct(v); showToast('视角灵敏度 · ' + Math.round(APP_SETTINGS.sensitivity * 100) + '%', 'info'); }
+    sensInput.hidden = true; if (sensValueBtn) sensValueBtn.hidden = false; updateSensUI();
+  };
+  if (sensValueBtn && sensInput) {
+    sensValueBtn.addEventListener('click', () => {
+      sensInput.value = String(Math.round(APP_SETTINGS.sensitivity * 100));
+      sensValueBtn.hidden = true; sensInput.hidden = false;
+      sensInput.focus(); try { sensInput.select(); } catch (e) { }
     });
+    sensInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); commitSensInput(); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeSensInput(); }
+    });
+    sensInput.addEventListener('blur', commitSensInput);
+    sensInput.addEventListener('input', () => { if (sensPct) sensPct.textContent = String(sensInput.value).replace(/[^0-9.]/g, '').slice(0, 5); });
   }
+  // 关闭灵敏度页面时若输入框还开着，先按当前值收尾
+  const sensModal = $('#modal-sens');
+  if (sensModal) sensModal.addEventListener('pointerdown', (e) => { if (e.target === sensModal) closeSensInput(); }, true);
   $('#audio-toggle').addEventListener('click', () => {
     APP_SETTINGS.audio = !APP_SETTINGS.audio; saveSettings();
     if (SOUND === null) initAudio();

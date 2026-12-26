@@ -14,14 +14,14 @@ const ITEM_DEFS = {
   volleyball: { name: '排球', icon: 'i-volleyball', stack: 9, ball: true, damage: 7, speed: 32, radius: 0.105, restOffset: 0.105, noGravity: true, cd: 0.2, holdCd: 0.05, desc: '速度是 TNT 的 2 倍，不受重力影响、笔直飞行；连发更快（每秒 20 次）；球越大，一次能撞到的人越多。选中时快捷栏上方会出现直径滑杆：最小 2cm，最大 172cm（人的身高）。' },
   potion_regen: { name: '生命恢复药水', icon: 'i-potion-heal', stack: 9, potion: true, damage: 0, desc: '喝下后每秒恢复 5 颗星，直到 100 颗星回满；效果持续 4 分钟，回满后不再恢复。喝一瓶需要 1 秒。' },
   potion_plus: { name: '生命增加药水', icon: 'i-potion-plus', stack: 9, potion: true, damage: 0, desc: '喝下后直接额外 +25 颗星（受伤先扣额外加的），可以叠加。喝一瓶需要 1 秒。' },
-  oak_planks: { name: '橡木木板', icon: 'i-planks', stack: 64, block: true, desc: '可放置的方块；空手长按攻击键可以撸掉。' },
-  white_wool: { name: '白色羊毛', icon: 'i-wool', stack: 64, block: true, desc: '可放置的方块（与橡木木板功能相同，只是材质不同）；空手长按攻击键可以撸掉。' }
+  oak_planks: { name: '橡木木板', icon: 'i-planks', stack: 64, block: true, desc: '像我的世界一样放置：右键（手机「放置」）对准任意表面，就会贴在准星所指的那一面旁边；长按左键（手机长按「攻击」）约 0.45 秒可以挖掉。PVP 模式也能放、能挖。' },
+  white_wool: { name: '白色羊毛', icon: 'i-wool', stack: 64, block: true, desc: '可放置的方块（与橡木木板功能相同，只是材质不同）；和我的世界一样对准表面放置，长按左键约 0.45 秒挖掉。PVP 模式也能放、能挖。' }
 };
 // 排球可调大小：直径范围 2cm（比羽毛球 1/4 还小）~ 1.72m（玩家身高）
 const VOLLEY = { baseDiameter: 0.21, diameter: 0.21, min: 0.02, max: 1.72 };
 if (typeof WORLD !== 'undefined') WORLD.placedBlocks = WORLD.placedBlocks || [];
 const INV = { hotbar: new Array(9).fill(null), bag: new Array(27).fill(null), sel: 0 };
-const ITEM_WORLD = { entities: [], nextId: 1, hand: null, handKind: null, handSizeKey: '', swing: 0, swingT: 0, cd: 0, promptT: 0, prompt: '', holdAttack: false, holdStart: 0 };
+const ITEM_WORLD = { entities: [], nextId: 1, hand: null, handKind: null, handSizeKey: '', swing: 0, swingT: 0, cd: 0, promptT: 0, prompt: '', holdAttack: false, holdStart: 0, breakBlock: null, breakT: 0, breakFx: 0, holdPlace: false, holdPlaceStart: 0, placeCd: 0 };
 const CREATURES = [];
 const GAME = { over: false, overReason: '', police: null, policeActive: false, policeDist: 999, started: false, pvp: false, pvpDifficulty: 'easy' };
 const POLICE_HOME = { x: 0, y: 0, z: 70.5 };
@@ -509,7 +509,7 @@ function respawnCreatures(dt) { /* 永久击倒：不再定时复活任何人 */
 
 /* ------------------------------ PVP 模式 ------------------------------ */
 function pvpInitPlayer() {
-  PLAYER.hearts = 100; PLAYER.extraHearts = 0; PLAYER.regenUntil = 0;
+  PLAYER.hearts = 100; PLAYER.extraHearts = 0; PLAYER.regenUntil = 0; PLAYER.regenLast = undefined;
   PLAYER.dodgeUntil = 0; PLAYER.dodgeCdUntil = 0; PLAYER.knock = null;
 }
 function applyPvpHealth() {
@@ -532,8 +532,19 @@ function clearPvpState() {
   }
   for (const gd of (GAME.guards || [])) { gd.state = 'idle'; gd.attackAt = 0; }
   GAME.playerHits = 0;
-  PLAYER.regenUntil = 0; PLAYER.dodgeUntil = 0; PLAYER.knock = null;
+  PLAYER.regenUntil = 0; PLAYER.regenLast = undefined; PLAYER.dodgeUntil = 0; PLAYER.knock = null;
   if (typeof updatePvpHud === 'function') updatePvpHud();
+}
+/** PVP NPC 碰撞：身体（脚到头顶）不能撞进碰撞盒（围墙、围栏、方块、建筑……） */
+function npcBlockedAt(x, y, z, r = 0.3) {
+  return !!bodyBlockedAt(x, y, z, r, 1.7) || pointBlocked(x, y + 0.4, z, r);
+}
+/** 让 NPC 分轴带碰撞地移动（可以沿墙滑动）；如果它本来就被卡在某个碰撞盒里，允许先走出来 */
+function moveNpcWithCollision(g, mx, mz) {
+  const y = g.position.y, x = g.position.x, z = g.position.z;
+  const stuck = npcBlockedAt(x, y, z, 0.3);
+  if (!stuck || !npcBlockedAt(x + mx, y, z, 0.3)) g.position.x = x + mx;
+  if (!stuck || !npcBlockedAt(g.position.x, y, z + mz, 0.3)) g.position.z = z + mz;
 }
 function damagePlayerHearts(n = 1) {
   if (!GAME.pvp || GAME.over) return false;
@@ -591,9 +602,10 @@ function updatePvpFighters(dt) {
       if (c.kind === 'attendee' && c.pvpAngry && typeof standUpAttendee === 'function') standUpAttendee(c);
       if (dh > 1.3) {
         const npcSpeed = GAME.pvpDifficulty === 'hard' ? 4.6 : 3.1;
-        g.position.x += dx / dh * npcSpeed * dt; g.position.z += dz / dh * npcSpeed * dt;
+        // 带碰撞地追人：不能再直接穿过围墙 / 围栏 / 方块（和警卫一样分轴检测，可沿墙滑动）
+        moveNpcWithCollision(g, dx / dh * npcSpeed * dt, dz / dh * npcSpeed * dt);
       } else if (dh < 0.75) {
-        g.position.x -= (dx / (dh || 1)) * 1.1 * dt; g.position.z -= (dz / (dh || 1)) * 1.1 * dt;
+        moveNpcWithCollision(g, -(dx / (dh || 1)) * 1.1 * dt, -(dz / (dh || 1)) * 1.1 * dt);
       }
       if (dh > 0.04) g.rotation.y = (c.kind === 'walker' || c.kind === 'runner' || c.kind === 'attendee') ? Math.atan2(-dx, -dz) : Math.atan2(dx, dz);
       const hardClimb = GAME.pvpDifficulty === 'hard' && ty - g.position.y > 0.65 && c.kind !== 'runner';
@@ -610,7 +622,10 @@ function updatePvpFighters(dt) {
           placeBlockAt((Math.floor(now * 10 + c.id) % 2) ? 'white_wool' : 'oak_planks', bx, surf + 0.5, bz);
         }
       } else {
-        g.position.y += ((ty || 0) + 0.05 - g.position.y) * (1 - Math.exp(-dt * 5));
+        // 普通/简单 PVP：贴着地面走（不再无视楼板/围墙直接“飘”到玩家所在的高度）
+        const surf = supportBelow(g.position.x, g.position.z, g.position.y + 0.6, 0.3);
+        if (surf > -50) g.position.y += (surf + 0.05 - g.position.y) * (1 - Math.exp(-dt * 10));
+        else g.position.y += ((ty || 0) + 0.05 - g.position.y) * (1 - Math.exp(-dt * 5));
         c.npcClimbing = false;
       }
       // 被招惹的散步同学 / 站起来的参会老师：走到目标面前，四肢摆动；攀爬时用攀爬动作
@@ -663,10 +678,11 @@ function updatePvpFighters(dt) {
       else if (dh <= 3.0 && ranged) want = MELEE[Math.floor(Math.random() * MELEE.length)];
       if (want) { c.pvpWeapon = want; c.switchCd = now + 2; c.atkCd = Math.max(c.atkCd || 0, now + 2); }
     }
-    // 攻击：间隔 1 秒
+    // 攻击：间隔 1 秒（近战还要求高度差不超过约 2 格，不能隔着楼板打到楼上的玩家）
     if (now >= (c.atkCd || 0)) {
       c.atkCd = now + 1;
-      if (dh <= 2.0) {
+      const vdiff = Math.abs((ty || 0) - g.position.y);
+      if (dh <= 2.0 && vdiff <= 2.2) {
         const dir = new THREE.Vector3(dx, 0, dz).normalize();
         if (useGirl) damageCreature(GIRL.creature, 7, dir, 'npc');
         else damagePlayerHearts(7);
@@ -796,20 +812,75 @@ function removePlacedBlock(b, silent) {
   if (!silent && typeof spawnHitSparks === 'function') spawnHitSparks(new THREE.Vector3(b.x, b.y, b.z), 8, 'melee');
 }
 function resetPlacedBlocks() {
+  if (typeof resetBlockBreak === 'function') resetBlockBreak();
   for (const b of (WORLD.placedBlocks || []).slice()) removePlacedBlock(b, true);
   WORLD.placedBlocks = [];
 }
-function findAimPlacedBlock(maxDist = 3.4) {
-  const o = viewOrigin(), d = viewDirVec(); let best = null, bd = Infinity;
+/** 射线 ↔ 轴对齐盒（slab 法）：返回进入距离 t、命中轴 axis（'x'|'y'|'z'）与外法线 side（±1），未命中返回 null */
+function rayAabb(o, d, x0, x1, y0, y1, z0, z1, maxT) {
+  let tmin = 0, tmax = maxT, axis = '', side = 0;
+  const axes = [['x', x0, x1], ['y', y0, y1], ['z', z0, z1]];
+  for (const [k, lo, hi] of axes) {
+    const oo = o[k], dd = d[k];
+    if (Math.abs(dd) < 1e-9) { if (oo < lo || oo > hi) return null; continue; }
+    let t1 = (lo - oo) / dd, t2 = (hi - oo) / dd, s1 = -1;
+    if (t1 > t2) { const tt = t1; t1 = t2; t2 = tt; s1 = 1; }
+    if (t1 > tmin) { tmin = t1; axis = k; side = s1; }
+    if (t2 < tmax) tmax = t2;
+    if (tmin > tmax) return null;
+  }
+  if (!axis || tmin < 0 || tmin > maxT) return null;
+  return { t: tmin, axis, side };
+}
+/** 准星真正瞄到的玩家方块（射线穿过方块碰撞箱，取最近的一个） */
+function findAimPlacedBlock(maxDist = 3.6) {
+  const o = viewOrigin(), d = viewDirVec();
+  let best = null, bestT = maxDist;
   for (const b of (WORLD.placedBlocks || [])) {
-    const dx = b.x - o.x, dy = b.y - o.y, dz = b.z - o.z;
-    const along = dx * d.x + dy * d.y + dz * d.z;
-    if (along < 0 || along > maxDist) continue;
-    const perp = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - along * along));
-    if (perp > 0.9) continue;
-    if (along < bd) { bd = along; best = b; }
+    const hit = rayAabb(o, d, b.x - 0.5, b.x + 0.5, b.y - 0.5, b.y + 0.5, b.z - 0.5, b.z + 0.5, bestT);
+    if (hit && hit.t < bestT) { bestT = hit.t; best = b; }
   }
   return best;
+}
+/** 我的世界式放置目标：射线找到最近的可放置表面，贴着命中面外侧生成一个 1m 方块（切向对齐 1m 网格） */
+function findPlaceTarget(maxDist = 4.5) {
+  const o = viewOrigin(), d = viewDirVec();
+  const hits = [];
+  for (const c of COLLIDERS) {
+    if (c.ramp || c.blastGone) continue;
+    const hit = rayAabb(o, d, c.x0, c.x1, c.y0, c.y1, c.z0, c.z1, maxDist);
+    if (!hit) continue;
+    const hx = o.x + d.x * hit.t, hy = o.y + d.y * hit.t, hz = o.z + d.z * hit.t;
+    // 被 TNT 炸开的薄墙 / 被炸掉的道具不算有效表面
+    if (typeof blastOpensCollider === 'function' && blastOpensCollider(c, hx, hy, hz)) continue;
+    hits.push({ t: hit.t, axis: hit.axis, side: hit.side, x: hx, y: hy, z: hz });
+  }
+  // 草地 / 广场地面（y = 0）
+  if (d.y < -1e-6) {
+    const tg = (0 - o.y) / d.y;
+    if (tg > 0 && tg <= maxDist) hits.push({ t: tg, axis: 'y', side: 1, x: o.x + d.x * tg, y: 0, z: o.z + d.z * tg });
+  }
+  if (!hits.length) return null;
+  hits.sort((a, b) => a.t - b.t);
+  for (const h of hits) {
+    // 贴着命中面外侧放：法线方向紧挨表面（留 2mm 防止嵌进墙里），另外两个方向对齐 1m 网格
+    const pos = { x: Math.floor(h.x) + 0.5, y: Math.floor(h.y) + 0.5, z: Math.floor(h.z) + 0.5 };
+    pos[h.axis] = h[h.axis] + h.side * 0.502;
+    const cx = pos.x, cy = pos.y, cz = pos.z;
+    // 放置限制只有一条：方块不能和玩家的碰撞箱重叠（不能放进自己身体里）。
+    // 跳起来时碰撞箱离开地面，只要脚底高过方块顶（跳跃最高约 1.25 格），就能在脚下瞬间放方块
+    if (cx + 0.5 > PLAYER.x - PLAYER.radius && cx - 0.5 < PLAYER.x + PLAYER.radius &&
+        cz + 0.5 > PLAYER.z - PLAYER.radius && cz - 0.5 < PLAYER.z + PLAYER.radius &&
+        cy + 0.5 > PLAYER.y + 0.001 && cy - 0.5 < PLAYER.y + PLAYER.height) continue;
+    // 目标格必须是空的（不能嵌进墙、地面或其他方块里）
+    if (pointBlocked(cx, cy, cz, 0.45)) continue;
+    // 地面以下不放
+    if (cy < 0) continue;
+    // 距离限制（与我的世界的放置距离一致，约 4.5 格）
+    if (Math.hypot(cx - o.x, cy - o.y, cz - o.z) > maxDist + 0.8) continue;
+    return { x: cx, y: cy, z: cz, t: h.t, nx: h.axis === 'x' ? h.side : 0, ny: h.axis === 'y' ? h.side : 0, nz: h.axis === 'z' ? h.side : 0 };
+  }
+  return null;
 }
 function destroyPlacedBlocks(x, y, z, R) {
   for (const b of (WORLD.placedBlocks || []).slice()) if (Math.hypot(b.x - x, b.y - y, b.z - z) <= R) removePlacedBlock(b, true);
@@ -837,17 +908,13 @@ function tryPlace() {
   if (!s) return false;
   const def = ITEM_DEFS[s.kind];
   const o = viewOrigin(), d = viewDirVec();
-  // 方块物品：放到准星前方 2.2m 的地面/堆叠上（1m 网格），并生成真实碰撞箱
+  // 方块物品：我的世界式放置 —— 从眼睛沿准星发射射线，找最近的表面（墙、地面、屋顶、已有方块……），
+  // 把方块贴在准星所指的那个面外侧；不再无视俯仰角一律放到“前方 2.2m 的地面上”
   if (def.block) {
-    const bx = Math.floor(PLAYER.x + d.x * 2.2) + 0.5;
-    const bz = Math.floor(PLAYER.z + d.z * 2.2) + 0.5;
-    let surf = supportBelow(bx, bz, PLAYER.y + 0.6); if (surf < -50) surf = PLAYER.y;
-    let by = surf + 0.5;
-    for (let guard = 0; guard < 6 && (WORLD.placedBlocks || []).some(b => Math.abs(b.x - bx) < 0.5 && Math.abs(b.y - by) < 0.5 && Math.abs(b.z - bz) < 0.5); guard++) by += 1;
-    if (Math.hypot(bx - PLAYER.x, bz - PLAYER.z) < 0.85) return false;
-    if (pointBlocked(bx, by, bz, 0.45)) return false;
+    const target = findPlaceTarget(4.5);
+    if (!target) return false;
     if (!invConsumeSelected(1)) return false;
-    placeBlockAt(s.kind, bx, by, bz);
+    placeBlockAt(s.kind, target.x, target.y, target.z);
     playPickupSound(); updateInteractPrompt(true); return true;
   }
   // 沿视线向前找落点：先试地面，再试准星方向 1.6m 处
@@ -874,10 +941,25 @@ function tryPlace() {
   updateInteractPrompt(true);
   return true;
 }
-/** 电脑右键：对准物品先拾取，否则放置 */
+/** 电脑右键：对准物品先拾取，否则放置。返回是否真的放置了（用于右键长按连发） */
 function contextAction() {
-  if (GAME.over || !PLAYER.started || PLAYER.paused || inAnyModal()) return;
-  if (findAimItem()) { tryPickup(); return; }
+  if (GAME.over || !PLAYER.started || PLAYER.paused || inAnyModal()) return false;
+  if (findAimItem()) { tryPickup(); return false; }
+  return tryPlace();
+}
+/** 放置键长按连发（手机长按「放置」按钮 / 电脑按住右键）：第一次按下已经放了一次，按住约 0.35 秒后每 0.22 秒再放一次 */
+function startHoldPlace() {
+  if (!PLAYER.started || GAME.over) return;
+  if (!ITEM_WORLD.holdPlace) { ITEM_WORLD.holdPlace = true; ITEM_WORLD.holdPlaceStart = performance.now() / 1000; ITEM_WORLD.placeCd = 0; }
+}
+function stopHoldPlace() { ITEM_WORLD.holdPlace = false; ITEM_WORLD.placeCd = 0; }
+function updateHoldPlace() {
+  if (!ITEM_WORLD.holdPlace) return;
+  if (!PLAYER.started || GAME.over || inAnyModal() || document.body.classList.contains('photo-mode')) { stopHoldPlace(); return; }
+  const now = performance.now() / 1000;
+  if (now - ITEM_WORLD.holdPlaceStart < 0.35) return;
+  if (now < ITEM_WORLD.placeCd) return;
+  ITEM_WORLD.placeCd = now + 0.22;
   tryPlace();
 }
 
@@ -904,6 +986,38 @@ function launchWorldItem(e, dir, speed) {
   e.state = 'flying'; e.hitSet = new Set(); e.age = 0; e.spawnT = 0.12;
   e.vx = dir.x * speed; e.vy = dir.y * speed + (e.noGravity ? 0 : 2.0); e.vz = dir.z * speed;
 }
+/** 取消正在进行的方块挖掘并恢复方块外观 */
+function resetBlockBreak() {
+  const b = ITEM_WORLD.breakBlock;
+  if (b && b.mesh) { try { b.mesh.scale.setScalar(1); } catch (e) { } }
+  ITEM_WORLD.breakBlock = null; ITEM_WORLD.breakT = 0;
+}
+/** 长按挖方块：必须一直按住攻击键、准星一直对着同一块方块，约 0.45 秒后挖掉（PVP / 普通模式通用） */
+function updateBlockBreaking(dt) {
+  const b = ITEM_WORLD.breakBlock;
+  if (!b) return;
+  const cancel = () => resetBlockBreak();
+  if (inAnyModal() || GAME.over || !PLAYER.started || !ITEM_WORLD.holdAttack || !(WORLD.placedBlocks || []).includes(b)) return cancel();
+  if (findAimPlacedBlock(3.6) !== b) return cancel();
+  ITEM_WORLD.breakT += dt;
+  ITEM_WORLD.breakFx = (ITEM_WORLD.breakFx || 0) - dt;
+  if (ITEM_WORLD.breakFx <= 0) {
+    ITEM_WORLD.breakFx = 0.14;
+    if (typeof spawnHitSparks === 'function') spawnHitSparks(new THREE.Vector3(b.x, b.y, b.z), 3, 'melee');
+    if (typeof playHitSound === 'function') playHitSound('melee');
+  }
+  const need = 0.45;
+  // 挖掘进度反馈：方块越挖越明显地轻微晃动
+  if (b.mesh) {
+    const k = Math.min(0.07, ITEM_WORLD.breakT / need * 0.07);
+    b.mesh.scale.setScalar(1 + k * Math.sin(ITEM_WORLD.breakT * 55));
+  }
+  if (ITEM_WORLD.breakT >= need) {
+    if (b.mesh) b.mesh.scale.setScalar(1);
+    removePlacedBlock(b);
+    ITEM_WORLD.breakBlock = null; ITEM_WORLD.breakT = 0;
+  }
+}
 function doAttack() {
   if (GAME.over || !PLAYER.started || PLAYER.paused || inAnyModal()) return null;
   const now = performance.now() / 1000;
@@ -919,16 +1033,21 @@ function doAttack() {
     if (typeof showToast === 'function') showToast('正在喝' + def.name + '（1 秒）', 'info');
     return { type: 'drink', kind: sel.kind };
   }
-  // 空手长按攻击键：撸掉准星前的玩家方块
-  if ((!def || def.block) && holdFiring) {
-    const b = findAimPlacedBlock(3.4);
-    if (b) {
-      removePlacedBlock(b);
-      ITEM_WORLD.cd = now + 0.2;
-      playHitSound('melee');
-      return { type: 'breakBlock', kind: b.kind };
+  // 我的世界式挖掘：准星对准玩家放下的方块时优先挖方块（长按攻击键约 0.45 秒挖掉；
+  // 任何手持物品都可以，PVP 模式同样有效）。如果准星先对准了更近的生物，仍然优先攻击生物。
+  const meleeReach = def && def.weapon ? 2.9 : 2.35;
+  const aimCreature = findAimCreature(meleeReach, 0.6);
+  const aimBlock = aimCreature ? null : findAimPlacedBlock(3.6);
+  if (aimBlock) {
+    if (ITEM_WORLD.breakBlock !== aimBlock) {
+      resetBlockBreak();
+      ITEM_WORLD.breakBlock = aimBlock; ITEM_WORLD.breakT = 0; ITEM_WORLD.breakFx = 0;
+      ITEM_WORLD.swingT = 0; ITEM_WORLD.swing = 1;
+      playSwingSound(false);
     }
+    return { type: 'break', kind: aimBlock.kind, progress: ITEM_WORLD.breakT };
   }
+  resetBlockBreak();
   ITEM_WORLD.swingT = 0; ITEM_WORLD.swing = 1;
   if (def && def.ball) {
     const bat = hasBatOrRacket();
@@ -964,10 +1083,9 @@ function doAttack() {
     return { type: 'throw', kind: sel.kind, bat };
   }
   // 近战：先看生物，再看地上的球
-  const reach = def && def.weapon ? 2.9 : 2.35;
   const dmg = def && def.weapon ? 7 : 1;
   let result = { type: 'swing', damage: dmg };
-  const target = findAimCreature(reach, 0.6);
+  const target = aimCreature;
   if (target) {
     damageCreature(target, dmg, d, 'melee');
     result = { type: 'hit', target: target.kind, damage: dmg, hp: target.hp };
@@ -1099,6 +1217,88 @@ function playBoomSound() {
 }
 
 /* ------------------------------ 投掷物每帧更新 ------------------------------ */
+/** 球体沿 dir 扫描固定碰撞盒（碰撞盒按球半径向外扩）：返回最近命中 { t, nx, ny, nz } 或 null */
+function sweepBallColliders(e, dir, maxT) {
+  const ox = e.x, oy = e.y, oz = e.z;
+  const r = e.radius || (e.def && e.def.radius) || 0.1;
+  const tx = ox + dir.x * maxT, ty = oy + dir.y * maxT, tz = oz + dir.z * maxT;
+  const sx0 = Math.min(ox, tx) - r - 0.01, sx1 = Math.max(ox, tx) + r + 0.01;
+  const sy0 = Math.min(oy, ty) - r - 0.01, sy1 = Math.max(oy, ty) + r + 0.01;
+  const sz0 = Math.min(oz, tz) - r - 0.01, sz1 = Math.max(oz, tz) + r + 0.01;
+  let bestT = maxT, nx = 0, ny = 0, nz = 0, found = false;
+  const o = { x: ox, y: oy, z: oz };
+  for (const c of COLLIDERS) {
+    if (c.ramp || c.blastGone) continue;
+    if (c.x1 + r < sx0 || c.x0 - r > sx1 || c.y1 + r < sy0 || c.y0 - r > sy1 || c.z1 + r < sz0 || c.z0 - r > sz1) continue;
+    const h = rayAabb(o, dir, c.x0 - r, c.x1 + r, c.y0 - r, c.y1 + r, c.z0 - r, c.z1 + r, bestT);
+    if (!h || h.t >= bestT) continue;
+    if (typeof blastOpensCollider === 'function' && blastOpensCollider(c, ox + dir.x * h.t, oy + dir.y * h.t, oz + dir.z * h.t)) continue;
+    bestT = h.t; nx = h.axis === 'x' ? h.side : 0; ny = h.axis === 'y' ? h.side : 0; nz = h.axis === 'z' ? h.side : 0; found = true;
+  }
+  return found ? { t: bestT, nx, ny, nz } : null;
+}
+/** 把卡进碰撞盒里的球沿最小穿透方向推出来，避免“粘在墙上” */
+function depenetrateBall(e) {
+  const r = (e.radius || (e.def && e.def.radius) || 0.1) * 0.98;
+  for (let pass = 0; pass < 3; pass++) {
+    let best = null;
+    for (const c of COLLIDERS) {
+      if (c.ramp || c.blastGone) continue;
+      const x0 = c.x0 - r, x1 = c.x1 + r, y0 = c.y0 - r, y1 = c.y1 + r, z0 = c.z0 - r, z1 = c.z1 + r;
+      if (e.x <= x0 || e.x >= x1 || e.y <= y0 || e.y >= y1 || e.z <= z0 || e.z >= z1) continue;
+      if (typeof blastOpensCollider === 'function' && blastOpensCollider(c, e.x, e.y, e.z)) continue;
+      const dx = Math.min(e.x - x0, x1 - e.x), dy = Math.min(e.y - y0, y1 - e.y), dz = Math.min(e.z - z0, z1 - e.z);
+      const m = Math.min(dx, dy, dz);
+      if (!best || m < best.m) best = { m, dx, dy, dz, x0, x1, y0, y1, z0, z1 };
+    }
+    if (!best) return;
+    if (best.m === best.dy) e.y = (e.y - best.y0 < best.y1 - e.y) ? best.y0 - 0.002 : best.y1 + 0.002;
+    else if (best.m === best.dx) e.x = (e.x - best.x0 < best.x1 - e.x) ? best.x0 - 0.002 : best.x1 + 0.002;
+    else e.z = (e.z - best.z0 < best.z1 - e.z) ? best.z0 - 0.002 : best.z1 + 0.002;
+  }
+}
+/** 球的环境反弹：碰到墙 / 地面 / 方块 / 围栏都会弹回去；普通球每次碰撞损耗一点能量直到停下，
+    排球（volleyball）每次都是完全弹性反弹，速度永远不衰减。返回球下方的地面高度。 */
+function moveBallWithBounce(e, dt) {
+  const def = e.def, r = e.radius || def.radius || 0.1;
+  const elastic = e.kind === 'volleyball';
+  const wallRest = elastic ? 1 : 0.72, wallFric = elastic ? 1 : 0.94;
+  const groundRest = elastic ? 1 : 0.6, groundFric = elastic ? 1 : 0.86;
+  if (!e.noGravity) e.vy -= 18.5 * dt;
+  // 先确保没有卡在墙里（例如贴着墙生成 / 被挤进碰撞盒）
+  if (pointBlocked(e.x, e.y, e.z, r * 0.97)) depenetrateBall(e);
+  let remaining = dt;
+  for (let bounce = 0; bounce < 4 && remaining > 1e-5; bounce++) {
+    const vx = e.vx, vy = e.vy, vz = e.vz;
+    const speed = Math.hypot(vx, vy, vz);
+    if (speed < 1e-5) break;
+    const dir = { x: vx / speed, y: vy / speed, z: vz / speed };
+    const maxT = speed * remaining;
+    const hit = sweepBallColliders(e, dir, maxT);
+    if (!hit) { e.x += dir.x * maxT; e.y += dir.y * maxT; e.z += dir.z * maxT; remaining = 0; break; }
+    const adv = Math.max(0, hit.t - 0.001);
+    e.x += dir.x * adv; e.y += dir.y * adv; e.z += dir.z * adv;
+    remaining -= adv / speed;
+    const { nx, ny, nz } = hit;
+    if (nx) { e.vx = -e.vx * wallRest; if (!elastic) { e.vy *= wallFric; e.vz *= wallFric; } }
+    else if (ny) { e.vy = -e.vy * wallRest; if (!elastic) { e.vx *= wallFric; e.vz *= wallFric; } }
+    else if (nz) { e.vz = -e.vz * wallRest; if (!elastic) { e.vx *= wallFric; e.vy *= wallFric; } }
+  }
+  // 地面 / 台阶 / 弹坑（supportBelow 处理平地、斜坡、方块顶、地板）
+  let surf = supportBelow(e.x, e.z, e.y + 0.06, 0.05);
+  if (surf < -50) surf = 0;
+  if (e.y - r < surf) {
+    e.y = surf + r;
+    if (e.vy < 0) {
+      if (elastic) e.vy = -e.vy;                      // 排球：原速反弹，永不衰减
+      else if (e.vy < -1.2) {
+        e.vy = -e.vy * groundRest; e.vx *= groundFric; e.vz *= groundFric;
+        if (typeof spawnSplash === 'function' && typeof puddleAt === 'function' && ENV.current.wetness > 0.5 && surf < 0.2 && puddleAt(e.x, e.z)) spawnSplash(e.x, surf + 0.05, e.z, 0.5, 4);
+      } else { e.vy = 0; e.vx *= 0.9; e.vz *= 0.9; }
+    } else if (e.vy === 0) { e.vx *= 0.9; e.vz *= 0.9; }
+  }
+  return surf;
+}
 function updateProjectiles(dt) {
   for (let i = ITEM_WORLD.entities.length - 1; i >= 0; i--) {
     const e = ITEM_WORLD.entities[i];
@@ -1132,26 +1332,16 @@ function updateProjectiles(dt) {
       e.group.rotation.x += dt * 3; e.group.rotation.y += dt * 4;
       continue;
     }
-    // 分轴移动并处理墙面反弹
-    let nx = e.x + e.vx * dt, ny = e.y + e.vy * dt, nz = e.z + e.vz * dt;
-    if (pointBlocked(nx, e.y, e.z, r)) { e.vx *= -0.42; nx = e.x; }
-    if (pointBlocked(e.x, ny, e.z, r)) { e.vy *= -0.35; ny = e.y; }
-    if (pointBlocked(nx, ny, e.z, r)) { e.vz *= -0.42; nz = e.z; }
-    // 地面
-    let surf = supportBelow(nx, nz, e.y + 0.05, 0.05);
-    if (surf < -50) surf = 0;
-    if (ny - r <= surf) {
-      ny = surf + r;
-      if (e.vy < -1.4) { e.vy = -e.vy * 0.52; e.vx *= 0.82; e.vz *= 0.82; if (typeof spawnSplash === 'function' && ENV.current.wetness > 0.5 && surf < 0.2 && puddleAt(nx, nz)) spawnSplash(nx, surf + 0.05, nz, 0.5, 4); }
-      else { e.vy = 0; e.vx *= 0.9; e.vz *= 0.9; }
-    }
+    // 球类：沿速度方向扫描碰撞并反弹（墙 / 地面 / 方块 / 围栏 / 屋顶都会弹回去）。
+    // 普通球每次碰撞损耗一部分能量直到停下；排球始终原速反弹、永不衰减。
+    const surf = moveBallWithBounce(e, dt);
     // 生物命中
     if (e.spawnT <= 0 && e.hitSet) {
       for (const c of CREATURES) {
         if (!c.alive || e.hitSet.has(c.id)) continue;
         if (e.fromNpc && c.kind !== 'girl') continue;   // NPC 的球只打螺舔脚，不误伤其他 NPC
         const p = creatureAimPoint(c);
-        const dx = nx - p.x, dy = ny - p.y, dz = nz - p.z;
+        const dx = e.x - p.x, dy = e.y - p.y, dz = e.z - p.z;
         if (dx * dx + dy * dy + dz * dz < (0.48 + r) * (0.48 + r)) {
           e.hitSet.add(c.id);
           const dir = new THREE.Vector3(e.vx, 0.2, e.vz).normalize();
@@ -1165,24 +1355,22 @@ function updateProjectiles(dt) {
       }
       // NPC 扔出的球命中玩家（PVP）
       if (e.fromNpc && GAME.pvp) {
-        const pdx = nx - PLAYER.x, pdy = ny - (PLAYER.y + 1.0), pdz = nz - PLAYER.z;
+        const pdx = e.x - PLAYER.x, pdy = e.y - (PLAYER.y + 1.0), pdz = e.z - PLAYER.z;
         if (pdx * pdx + pdy * pdy + pdz * pdz < (0.5 + r) * (0.5 + r)) {
           damagePlayerHearts(def.damage || 7);
           e.vx *= -0.3; e.vz *= -0.3;
         }
       }
     }
-    e.x = nx; e.y = ny; e.z = nz;
     e.group.position.set(e.x, e.y, e.z);
     e.spin += (Math.hypot(e.vx, e.vz) + Math.abs(e.vy)) * dt * 2.2;
     if (def.ball) { e.group.rotation.x += e.vz * dt * 4; e.group.rotation.z -= e.vx * dt * 4; }
-    // 静止后回到可拾取状态
+    // 普通球停稳后回到可拾取状态（排球一直满能量弹跳，不会停下）
     const speed = Math.hypot(e.vx, e.vy, e.vz);
-    if (e.age > 0.35 && speed < 0.9 && Math.abs(e.y - (surf + r)) < 0.06) {
+    if (e.kind !== 'volleyball' && e.age > 0.35 && speed < 0.9 && Math.abs(e.y - (surf + r)) < 0.06) {
       e.state = 'world'; e.vx = 0; e.vy = 0; e.vz = 0;
       e.y = surf + r; e.group.position.set(e.x, e.y, e.z);
       e.hitSet = null;
-      // 落到室内/地下时保持在正确地面
     }
     if (e.age > 14) { e.state = 'world'; e.vx = e.vy = e.vz = 0; e.hitSet = null; }
   }
@@ -1215,11 +1403,13 @@ function updateInteractPrompt(force = false) {
   const el = $('#interact-hint'); const cross = $('#crosshair');
   if (!PLAYER.started || GAME.over || document.body.classList.contains('photo-mode')) { if (el) el.classList.remove('show'); if (cross) cross.classList.remove('interact'); return; }
   const item = findAimItem();
-  const sel = invSelected();
-  const mobile = PLAYER.mode === 'mobile';
-  // 只在准星真的对准可拾取物时显示最短提示，不显示「怎么操作」的常驻提示
-  const text = item ? (mobile ? `拾取 · ${item.def.name}` : `拾取 · ${item.def.name}`) : '';
-  if (cross) cross.classList.toggle('interact', !!item);
+  // 准星对准玩家放下的方块时提示可以长按挖掘（我的世界式）
+  let text = item ? `拾取 · ${item.def.name}` : '';
+  if (!item) {
+    const b = findAimPlacedBlock(3.6);
+    if (b) text = `长按攻击 · 挖掘 ${ITEM_DEFS[b.kind].name}`;
+  }
+  if (cross) cross.classList.toggle('interact', !!text);
   if (!el) return;
   if (text) { el.textContent = text; el.classList.add('show'); } else el.classList.remove('show');
 }
@@ -1472,9 +1662,13 @@ function updateItems(dt, t) {
   if (typeof updateZoneVisibility === 'function') updateZoneVisibility();
   if (typeof updateRenderDistanceVisibility === 'function') updateRenderDistanceVisibility();
   // 打开背包 / 弹窗或失败界面时暂停物品、投掷物与追捕（避免看背包时被抓）
-  if (inAnyModal()) { const hand = ITEM_WORLD.hand; if (hand) hand.visible = false; return; }
+  if (inAnyModal()) { const hand = ITEM_WORLD.hand; if (hand) hand.visible = false; if (ITEM_WORLD.breakBlock) resetBlockBreak(); if (ITEM_WORLD.holdPlace) stopHoldPlace(); return; }
   // 长按连发：按住攻击键 1 秒后持续攻击 / 投掷
   updateHoldAttack();
+  // 长按挖掘玩家放下的方块（我的世界式，PVP 同样可用）
+  updateBlockBreaking(dt);
+  // 长按放置键连发
+  updateHoldPlace();
   if (ITEM_WORLD.drink) {
     const nowD = performance.now() / 1000;
     if (nowD >= ITEM_WORLD.drink.until) {
@@ -1487,8 +1681,13 @@ function updateItems(dt, t) {
   }
   if (GAME.pvp) {
     const nowP = performance.now() / 1000;
+    // 生命恢复按真实时间计算：每 1 秒恢复 5 颗星。不用帧间隔 dt（低帧率时 dt 被限制在 0.075s，
+    // 会导致每秒只回 2~4 颗星，看起来远远没有 5 颗星每秒）；单帧最多结算 0.25s，避免卡顿后一次跳太多
+    if (PLAYER.regenLast === undefined) PLAYER.regenLast = nowP;
+    const regenDt = clamp(nowP - PLAYER.regenLast, 0, 0.25);
+    PLAYER.regenLast = nowP;
     if (PLAYER.regenUntil > nowP && PLAYER.hearts < 100) {
-      PLAYER.hearts = Math.min(100, PLAYER.hearts + 5 * dt);
+      PLAYER.hearts = Math.min(100, PLAYER.hearts + 5 * regenDt);
       if (typeof updatePvpHud === 'function') updatePvpHud();
     }
     if (typeof updatePvpFighters === 'function') updatePvpFighters(dt);

@@ -11,6 +11,7 @@ const PLAYER = {
   lookSens: 1.0, camY: 1.68, fov: 70, dragging: false, lookTouchId: null, lastLookX: 0, lastLookY: 0,
   testMode: false, placeKey: '', placeName: '校门 · 迎宾广场', placeSub: '侨城东街 4 号 · 深圳南山',
   fly: false, flyHoldUp: false, lastJumpTap: 0,
+  crouchHold: false, crouching: false,
   lastStepTime: 0, introT: 0, speedNow: 0
 };
 const PLAYER_START = { x: 1.8, y: 0, z: 60.2, yaw: 0.06, pitch: -0.02 };
@@ -143,6 +144,7 @@ function resetPlayer() {
   PLAYER.onGround = true; PLAYER.state = 'walk'; PLAYER.climb = null; PLAYER.climbCand = null; PLAYER.climbCooldown = 0;
   PLAYER.camY = PLAYER.y + PLAYER.eye; PLAYER.bobAmt = 0; PLAYER.walkDist = 0;
   PLAYER.fly = false; PLAYER.flyHoldUp = false; PLAYER.lastJumpTap = 0;
+  PLAYER.crouching = false; PLAYER.crouchHold = false;
   document.body.classList.remove('climbing', 'flying');
   updateHudClimb();
 }
@@ -160,8 +162,8 @@ function returnToStart() {
   PLAYER.started = false; PLAYER.paused = true; PLAYER.dragLook = false;
   PLAYER.vy = 0; PLAYER.vx = 0; PLAYER.vz = 0;
   PLAYER.keys = {}; PLAYER.joy.x = 0; PLAYER.joy.y = 0; PLAYER.joy.active = false; PLAYER.joy.pointerId = null;
-  PLAYER.lookTouchId = null; PLAYER.dragging = false;
-  stopHoldAttack();
+  PLAYER.lookTouchId = null; PLAYER.dragging = false; PLAYER.crouching = false; PLAYER.crouchHold = false;
+  stopHoldAttack(); stopHoldPlace();
   document.body.classList.remove('started', 'game-over', 'photo-mode', 'ui-edit', 'climbing', 'flying', 'modal-open');
   const hud = $('#hud'); if (hud) { hud.classList.remove('visible'); hud.setAttribute('aria-hidden', 'true'); }
   const st = $('#start'); if (st) st.classList.remove('hidden', 'done');
@@ -177,27 +179,16 @@ function returnToStart() {
 function applyLookDelta(dx, dy) {
   if (document.body.classList.contains('force-landscape')) { const t = dx; dx = dy; dy = -t; }
   const s = PLAYER.lookSens;
-  if (PLAYER.state === 'climb' && PLAYER.climb) {
-    PLAYER.climb.lookOffset = clamp(PLAYER.climb.lookOffset - dx * 0.0022 * s, -1.25, 1.25);
-    PLAYER.pitch = clamp(PLAYER.pitch - dy * 0.0022 * s, -1.25, 1.25);
-    PLAYER.yaw = PLAYER.climb.baseYaw + PLAYER.climb.lookOffset;
-  } else {
-    PLAYER.yaw = wrapAngle(PLAYER.yaw - dx * 0.0022 * s);
-    PLAYER.pitch = clamp(PLAYER.pitch - dy * 0.0022 * s, -1.45, 1.45);
-  }
+  // 攀爬时视角同样可以 360° 自由旋转（上下左右都不锁死）；攀爬的上下移动仍然由 W / S 决定
+  PLAYER.yaw = wrapAngle(PLAYER.yaw - dx * 0.0022 * s);
+  PLAYER.pitch = clamp(PLAYER.pitch - dy * 0.0022 * s, -1.45, 1.45);
 }
 function applyTouchLookDelta(dx, dy) {
   if (document.body.classList.contains('force-landscape')) { const t = dx; dx = dy; dy = -t; }
   const s = PLAYER.lookSens;
   const fx = 0.0042 * s, fy = 0.0036 * s;
-  if (PLAYER.state === 'climb' && PLAYER.climb) {
-    PLAYER.climb.lookOffset = clamp(PLAYER.climb.lookOffset - dx * fx, -1.2, 1.2);
-    PLAYER.pitch = clamp(PLAYER.pitch - dy * fy, -1.2, 1.2);
-    PLAYER.yaw = PLAYER.climb.baseYaw + PLAYER.climb.lookOffset;
-  } else {
-    PLAYER.yaw = wrapAngle(PLAYER.yaw - dx * fx);
-    PLAYER.pitch = clamp(PLAYER.pitch - dy * fy, -1.4, 1.4);
-  }
+  PLAYER.yaw = wrapAngle(PLAYER.yaw - dx * fx);
+  PLAYER.pitch = clamp(PLAYER.pitch - dy * fy, -1.45, 1.45);
 }
 
 /* ------------------------------ 强制横屏 / 画面尺寸 ------------------------------ */
@@ -229,12 +220,12 @@ function toggleForceLandscape() {
 
 /* ------------------------------ 手机端：自定义控件位置（先选中，再单独拖动/缩放） ------------------------------ */
 const UI_DRAG = { on: false, sel: null, key: null, sx: 0, sy: 0, lx0: 0, ly0: 0, z: 1, fl: false, pid: null, moved: false };
-const UI_LABELS = { joystick: '摇杆', jump: '跳跃', dodge: '闪身步', attack: '攻击', pickup: '拾取', place: '放置', hotbar: '快捷栏 + 背包', minimap: '小地图', env: '天气按钮', hudtop: '右上角按钮', keyhints: '按键提示', pvp: '生命血条' };
+const UI_LABELS = { joystick: '摇杆', jump: '跳跃', crouch: '蹲下 / 向下飞', dodge: '闪身步', attack: '攻击', pickup: '拾取', place: '放置', hotbar: '快捷栏 + 背包', env: '天气按钮', hudtop: '右上角按钮', keyhints: '按键提示', pvp: '生命血条' };
 function uiDragTargets() {
   return [
-    ['joystick', '#touch-controls .joystick-zone'], ['jump', '#btn-jump'], ['dodge', '#btn-dodge'],
+    ['joystick', '#touch-controls .joystick-zone'], ['jump', '#btn-jump'], ['crouch', '#btn-crouch'], ['dodge', '#btn-dodge'],
     ['attack', '#btn-attack'], ['pickup', '#btn-pickup'], ['place', '#btn-place'],
-    ['hotbar', '#hotbar'], ['minimap', '#hud .minimap'], ['env', '#btn-env'], ['hudtop', '#hud .hud-top-actions'],
+    ['hotbar', '#hotbar'], ['env', '#btn-env'], ['hudtop', '#hud .hud-top-actions'],
     ['keyhints', '#key-hints'], ['pvp', '#pvp-hud']
   ];
 }
@@ -246,11 +237,15 @@ function uiGetSize(key) {
   const sz = (typeof APP_SETTINGS !== 'undefined' && APP_SETTINGS.uiSize) || null;
   return (sz && typeof sz[key] === 'number') ? clamp(sz[key], 0.6, 1.6) : 1;
 }
+/** 用独立的 scale 属性缩放控件（围绕自身中心，而不是 zoom 的左上角），这样放大缩小中心留在原地 */
+function uiApplyScale(el, sz) {
+  if (!el) return;
+  el.style.scale = Math.abs(sz - 1) < 0.001 ? '' : String(sz);
+}
 function applyUiSizes() {
   for (const [key, sel] of uiDragTargets()) {
     const el = document.querySelector(sel); if (!el) continue;
-    const sz = uiGetSize(key);
-    el.style.zoom = Math.abs(sz - 1) < 0.001 ? '' : String(sz);
+    uiApplyScale(el, uiGetSize(key));
   }
 }
 function selectUiTarget(key) {
@@ -269,7 +264,7 @@ function setSelectedUiSize(v) {
     APP_SETTINGS.uiSize = APP_SETTINGS.uiSize || {}; APP_SETTINGS.uiSize[key] = sz;
     if (typeof saveSettings === 'function') saveSettings();
   }
-  const el = uiTargetEl(key); if (el) el.style.zoom = Math.abs(sz - 1) < 0.001 ? '' : String(sz);
+  const el = uiTargetEl(key); if (el) uiApplyScale(el, sz);
   const range = document.getElementById('layout-scale'), out = document.getElementById('layout-scale-out');
   if (range) range.value = Math.round(sz * 100);
   if (out) out.textContent = Math.round(sz * 100) + '%';
@@ -277,10 +272,15 @@ function setSelectedUiSize(v) {
 function setUiTargetState(on) {
   document.body.classList.toggle('ui-edit', on);
   for (const el of document.querySelectorAll('.ui-edit')) { if (el !== document.body) el.classList.remove('ui-edit'); }
+  for (const el of document.querySelectorAll('[data-ui-key]')) el.classList.remove('sel');
   if (!on) { selectUiTarget(null); return; }
   for (const [key, sel] of uiDragTargets()) {
     const el = document.querySelector(sel); if (!el) continue;
-    if (el.offsetParent === null && key !== 'dodge' && key !== 'pvp') continue;
+    // 注意：不能用 offsetParent 判断可见性 —— 之前被拖动过的控件是 position:fixed，offsetParent 恒为 null，
+    // 会被误判成“隐藏”而跳过，导致第二次打开「移动控件」时物品栏等已移动过的控件无法再调整
+    const rect = el.getBoundingClientRect();
+    const hidden = rect.width < 1 || rect.height < 1 || el.getClientRects().length === 0;
+    if (hidden && key !== 'dodge' && key !== 'pvp') continue;
     el.classList.add('ui-edit'); el.dataset.uiKey = key;
     if (el.dataset.uiBound === '1') continue;
     el.dataset.uiBound = '1';
@@ -292,8 +292,13 @@ function setUiTargetState(on) {
       const r = el.getBoundingClientRect();
       const z = uiGetSize(key);
       const fl = document.body.classList.contains('force-landscape');
-      const lx = (fl ? r.top : r.left) / z, ly = (fl ? window.innerWidth - r.right : r.top) / z;
+      // scale 围绕布局盒中心缩放：把视觉矩形换算回布局盒的左上角，拖动开始时控件才不会跳一下
+      const W = el.offsetWidth, H = el.offsetHeight;
+      const vx = fl ? r.top : r.left, vy = fl ? window.innerWidth - r.right : r.top;
+      const lx = vx - W * (1 - z) / 2, ly = vy - H * (1 - z) / 2;
       el.style.position = 'fixed'; el.style.right = 'auto'; el.style.bottom = 'auto';
+      // 快捷栏默认用 margin:auto 居中，拖动时把左右外边距清零，避免个别浏览器上 auto margin 抢位置
+      el.style.marginLeft = '0px'; el.style.marginRight = '0px';
       el.style.left = lx + 'px'; el.style.top = ly + 'px'; el.style.transform = 'none';
       UI_DRAG.key = key; UI_DRAG.sx = e.clientX; UI_DRAG.sy = e.clientY; UI_DRAG.moved = false;
       UI_DRAG.lx0 = lx; UI_DRAG.ly0 = ly; UI_DRAG.z = z; UI_DRAG.fl = fl; UI_DRAG.pid = e.pointerId;
@@ -308,7 +313,7 @@ function setUiTargetState(on) {
       const dx = UI_DRAG.fl ? sdy : sdx, dy = UI_DRAG.fl ? -sdx : sdy;
       el.style.position = 'fixed';
       el.style.right = 'auto'; el.style.bottom = 'auto';
-      el.style.left = (UI_DRAG.lx0 + dx / UI_DRAG.z) + 'px'; el.style.top = (UI_DRAG.ly0 + dy / UI_DRAG.z) + 'px';
+      el.style.left = (UI_DRAG.lx0 + dx) + 'px'; el.style.top = (UI_DRAG.ly0 + dy) + 'px';
       el.style.transform = 'none';
     }, true);
     const up = e => {
@@ -330,13 +335,15 @@ function applyUiPos() {
     const p = pos[key]; if (!p) continue;
     const el = document.querySelector(sel); if (!el) continue;
     el.style.position = 'fixed'; el.style.right = 'auto'; el.style.bottom = 'auto';
+    el.style.marginLeft = '0px'; el.style.marginRight = '0px';
     el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; el.style.transform = 'none';
   }
 }
 function resetUiLayout() {
   for (const [key, sel] of uiDragTargets()) {
     const el = document.querySelector(sel); if (!el) continue;
-    el.style.position = ''; el.style.right = ''; el.style.bottom = ''; el.style.left = ''; el.style.top = ''; el.style.transform = ''; el.style.zoom = '';
+    el.style.position = ''; el.style.right = ''; el.style.bottom = ''; el.style.left = ''; el.style.top = ''; el.style.transform = ''; el.style.zoom = ''; el.style.scale = '';
+    el.style.marginLeft = ''; el.style.marginRight = '';
   }
   if (typeof APP_SETTINGS !== 'undefined') {
     APP_SETTINGS.uiPos = {}; APP_SETTINGS.uiSize = {};
@@ -420,7 +427,7 @@ function bindInput() {
       if (INV.hotbar[idx]) { invSelect(idx); break; }
     }
   }, { passive: false });
-  window.addEventListener('blur', () => { PLAYER.keys = {}; PLAYER.joy.x = 0; PLAYER.joy.y = 0; PLAYER.joy.active = false; PLAYER.dragging = false; PLAYER.lookTouchId = null; stopHoldAttack(); resetJoystickUI(); });
+  window.addEventListener('blur', () => { PLAYER.keys = {}; PLAYER.joy.x = 0; PLAYER.joy.y = 0; PLAYER.joy.active = false; PLAYER.dragging = false; PLAYER.lookTouchId = null; PLAYER.crouchHold = false; PLAYER.crouching = false; stopHoldAttack(); stopHoldPlace(); resetJoystickUI(); });
 
   const dodgeBtn = $('#btn-dodge');
   if (dodgeBtn) dodgeBtn.addEventListener('pointerdown', (e) => {
@@ -458,10 +465,11 @@ function bindInput() {
       if (PLAYER.dragLook) { PLAYER.dragging = true; }
       else if (!PLAYER.pointerLocked && !PLAYER.testMode) requestPointerLock();
     } else if (e.button === 2) {
-      if (PLAYER.pointerLocked || PLAYER.testMode) contextAction();
+      // 右键：对准物品先拾取，否则放置；右键按住同样可以连续放置
+      if (PLAYER.pointerLocked || PLAYER.testMode) { if (contextAction()) startHoldPlace(); }
     }
   });
-  window.addEventListener('mouseup', () => { PLAYER.dragging = false; stopHoldAttack(); });
+  window.addEventListener('mouseup', () => { PLAYER.dragging = false; stopHoldAttack(); stopHoldPlace(); });
   document.addEventListener('mousemove', e => {
     if (!PLAYER.started || PLAYER.mode !== 'desktop') return;
     if (PLAYER.pointerLocked) applyLookDelta(e.movementX || 0, e.movementY || 0);
@@ -520,11 +528,21 @@ function bindInput() {
   base.addEventListener('pointerup', joyEnd); base.addEventListener('pointercancel', joyEnd); base.addEventListener('lostpointercapture', joyEnd);
 
   // 触屏按钮
-  const jumpBtn = $('#btn-jump'), sprintBtn = $('#btn-sprint');
+  const jumpBtn = $('#btn-jump'), sprintBtn = $('#btn-sprint'), crouchBtn = $('#btn-crouch');
   if (jumpBtn) {
     const endHold = () => { PLAYER.flyHoldUp = false; };
     jumpBtn.addEventListener('pointerdown', e => { if (!PLAYER.started) return; e.preventDefault(); e.stopPropagation(); PLAYER.flyHoldUp = true; handleJumpPress(); jumpBtn.classList.add('pressed'); setTimeout(() => jumpBtn.classList.remove('pressed'), 130); });
     jumpBtn.addEventListener('pointerup', endHold); jumpBtn.addEventListener('pointercancel', endHold); jumpBtn.addEventListener('lostpointercapture', endHold);
+  }
+  // 蹲下 / 向下飞（手机）：普通状态按住蹲下，飞行时按住向下飞
+  if (crouchBtn) {
+    const endCrouch = () => { PLAYER.crouchHold = false; crouchBtn.classList.remove('pressed'); };
+    crouchBtn.addEventListener('pointerdown', e => {
+      if (!PLAYER.started || GAME.over) return;
+      e.preventDefault(); e.stopPropagation();
+      PLAYER.crouchHold = true; crouchBtn.classList.add('pressed');
+    });
+    crouchBtn.addEventListener('pointerup', endCrouch); crouchBtn.addEventListener('pointercancel', endCrouch); crouchBtn.addEventListener('lostpointercapture', endCrouch);
   }
   // 疾跑已改为全程自动开启；旧按钮若仍存在则只做显示，不再切换
   if (sprintBtn) { sprintBtn.classList.add('on'); sprintBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); }); }
@@ -537,7 +555,9 @@ function bindInput() {
       e.preventDefault(); e.stopPropagation();
       fn();
       if (hold) {
-        startHoldAttack(); try { b.setPointerCapture(e.pointerId); } catch (err) { }
+        // hold === 'place'：放置键长按连发；否则是攻击键的按住连发
+        if (hold === 'place') startHoldPlace(); else startHoldAttack();
+        try { b.setPointerCapture(e.pointerId); } catch (err) { }
         holdId = e.pointerId; lookX = e.clientX; lookY = e.clientY;
       }
       b.classList.add('pressed');
@@ -557,14 +577,14 @@ function bindInput() {
       });
       const end = e => {
         if (holdId !== null && e.pointerId !== undefined && e.pointerId !== holdId && e.type !== 'lostpointercapture') return;
-        holdId = null; stopHoldAttack(); b.classList.remove('pressed');
+        holdId = null; stopHoldAttack(); stopHoldPlace(); b.classList.remove('pressed');
       };
       b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end); b.addEventListener('lostpointercapture', end);
     }
   };
   bindTool('#btn-attack', () => doAttack(), true);
   bindTool('#btn-pickup', () => tryPickup());
-  bindTool('#btn-place', () => tryPlace());
+  bindTool('#btn-place', () => tryPlace(), 'place');
   // 移动控件模式按钮
   const uiedit = $('#btn-uiedit');
   if (uiedit) uiedit.addEventListener('click', (e) => { e.stopPropagation(); enterUiEdit(); });
@@ -614,7 +634,9 @@ function currentInput() {
   if (len > 1) { f /= len; s /= len; }
   // 用户要求：手机端和电脑端都自动疾跑（不再需要 Shift 或疾跑按钮）
   sprint = true;
-  return { f, s, sprint, mag: Math.min(1, Math.hypot(f, s)) };
+  // 蹲下 / 向下飞：电脑按住 Shift（左右都行），手机按住右下角「蹲下 / 向下飞」按钮
+  const crouch = !!(PLAYER.keys.ShiftLeft || PLAYER.keys.ShiftRight || PLAYER.crouchHold);
+  return { f, s, sprint, crouch, mag: Math.min(1, Math.hypot(f, s)) };
 }
 
 /** 沿单轴移动并处理阻挡与自动上台阶；返回阻挡信息 */
@@ -668,8 +690,8 @@ function updatePlayerPhysics(dt, input) {
     if (PLAYER.knock.t <= 0) PLAYER.knock = null;
   }
   // 垂直运动 / 支撑
-  if (PLAYER.state === 'climb') { updateClimb(dt, input); return; }
-  if (PLAYER.fly) { updateFlight(dt, input); return; }
+  if (PLAYER.state === 'climb') { PLAYER.crouching = false; updateClimb(dt, input); return; }
+  if (PLAYER.fly) { PLAYER.crouching = false; updateFlight(dt, input); return; }
   PLAYER.climbCooldown = Math.max(0, PLAYER.climbCooldown - dt);
   const wasGround = PLAYER.onGround;
   if (PLAYER.onGround) {
@@ -691,8 +713,10 @@ function updatePlayerPhysics(dt, input) {
     }
   }
 
+  // 蹲下：只有站在地面（非攀爬、非飞行）并按住蹲下键时生效，走得慢、镜头压低
+  PLAYER.crouching = !!input.crouch && PLAYER.onGround && PLAYER.state === 'walk';
   // 水平速度（保留轻微惯性，结冰时更滑）
-  const speed = input.sprint ? 6.1 : 3.65;
+  const speed = PLAYER.crouching ? 2.15 : (input.sprint ? 6.1 : 3.65);
   const cy = Math.cos(PLAYER.yaw), sy = Math.sin(PLAYER.yaw);
   // 前向 = (-sin, -cos)，右向 = (cos, -sin)
   const targetVx = (-sy * input.f + cy * input.s) * speed;
@@ -744,7 +768,8 @@ function tryJump() {
   if (!PLAYER.started || PLAYER.paused) return;
   if (PLAYER.state === 'climb') { exitClimbJump(); return; }
   if (PLAYER.onGround) {
-    PLAYER.vy = 6.05; PLAYER.onGround = false;
+    // 跳跃高度约 1.25 格（和我的世界一样）：跳到最高点时碰撞箱能离开 1m 方块，可以在脚下放方块
+    PLAYER.vy = 7.0; PLAYER.onGround = false;
     if (typeof spawnSplash === 'function' && ENV.current.wetness > 0.5 && PLAYER.y < 0.2 && puddleAt(PLAYER.x, PLAYER.z)) spawnSplash(PLAYER.x, PLAYER.y + 0.05, PLAYER.z, 0.6, 4);
   }
 }
@@ -757,12 +782,12 @@ function setFlight(on, silent = false) {
   if (on) {
     PLAYER.onGround = false; PLAYER.vy = 2.1; PLAYER.climbCand = null; PLAYER.climbCooldown = 0.2;
     document.body.classList.add('flying');
-    if (!silent && typeof showToast === 'function') showToast('飞行开启 · 按住 空格 / 跳跃 上升，再双击自由落体', 'info');
+    PLAYER.crouching = false;
+    // 起飞 / 自由落体不再弹顶部提示：准星变色、按钮文案变成「向下飞」已经足够明显
   } else {
     PLAYER.vy = Math.min(0, PLAYER.vy || 0);
     PLAYER.flyHoldUp = false;
     document.body.classList.remove('flying');
-    if (!silent && typeof showToast === 'function') showToast('自由落体', 'info');
   }
 }
 function handleJumpPress() {
@@ -789,7 +814,9 @@ function updateFlight(dt, input) {
   moveAxis('x', PLAYER.vx * dt);
   moveAxis('z', PLAYER.vz * dt);
   const up = !!(PLAYER.keys.Space || PLAYER.flyHoldUp);
-  PLAYER.vy = damp(PLAYER.vy, up ? 3.4 : 0, 5, dt);
+  const down = !!(input && input.crouch);
+  // 飞行时按住蹲下键 = 向下飞（上升键同时按住时仍以上升为准）
+  PLAYER.vy = damp(PLAYER.vy, up ? 3.4 : (down ? -3.6 : 0), 5, dt);
   PLAYER.y += PLAYER.vy * dt;
   for (const c of COLLIDERS) {
     if (!overlapsXZ(c, PLAYER.x, PLAYER.z, PLAYER.radius)) continue;
@@ -812,10 +839,8 @@ function startClimb(col, nx, nz) {
   PLAYER.state = 'climb';
   PLAYER.vy = 0; PLAYER.vx = 0; PLAYER.vz = 0; PLAYER.onGround = false; PLAYER.climbCand = null;
   const baseYaw = Math.atan2(nx, nz);
-  let lookOffset = wrapAngle(PLAYER.yaw - baseYaw);
-  lookOffset = clamp(lookOffset, -1.2, 1.2);
-  PLAYER.climb = { col, nx, nz, baseYaw, lookOffset };
-  PLAYER.yaw = baseYaw + lookOffset;
+  // 记录贴墙时的朝向仅作参考；攀爬时视角不再锁定，玩家可以自由 360° 转动视角
+  PLAYER.climb = { col, nx, nz, baseYaw, lookOffset: 0 };
   // 贴墙
   if (Math.abs(nx) > 0.5) PLAYER.x = nx > 0 ? col.x1 + PLAYER.radius : col.x0 - PLAYER.radius;
   else PLAYER.z = nz > 0 ? col.z1 + PLAYER.radius : col.z0 - PLAYER.radius;
@@ -823,10 +848,30 @@ function startClimb(col, nx, nz) {
   updateHudClimb();
 }
 
+/** 同一面墙上、位于当前碰撞盒上方的下一段可攀爬碰撞盒（玩家放的方块常常是一块一块叠起来的） */
+function findClimbAbove(cl, col) {
+  let best = null;
+  for (const c of COLLIDERS) {
+    if (c === col || c.ramp || c.blastGone || !c.climbable) continue;
+    if (c.y0 > col.y1 + 1.2 || c.y1 <= col.y1 + 0.05) continue;
+    if (Math.abs(cl.nx) > 0.5) {
+      const plane = cl.nx > 0 ? c.x1 : c.x0, cur = cl.nx > 0 ? col.x1 : col.x0;
+      if (Math.abs(plane - cur) > 0.06) continue;
+      if (c.z1 < PLAYER.z - 0.4 || c.z0 > PLAYER.z + 0.4) continue;
+    } else {
+      const plane = cl.nz > 0 ? c.z1 : c.z0, cur = cl.nz > 0 ? col.z1 : col.z0;
+      if (Math.abs(plane - cur) > 0.06) continue;
+      if (c.x1 < PLAYER.x - 0.4 || c.x0 > PLAYER.x + 0.4) continue;
+    }
+    if (!best || c.y1 > best.y1) best = c;
+  }
+  return best;
+}
+
 function updateClimb(dt, input) {
   const cl = PLAYER.climb; if (!cl) { PLAYER.state = 'walk'; return; }
-  const col = cl.col;
-  const topY = col.y1;
+  let col = cl.col;
+  let topY = col.y1;
   // 上下与横移
   PLAYER.y += input.f * 2.65 * dt;
   const side = input.s * 1.85 * dt;
@@ -840,24 +885,29 @@ function updateClimb(dt, input) {
     PLAYER.x = clamp(PLAYER.x, col.x0 + PLAYER.radius, col.x1 - PLAYER.radius);
     PLAYER.z = cl.nz > 0 ? col.z1 + PLAYER.radius : col.z0 - PLAYER.radius;
   }
-  // 视线：允许左右偏移，但不能完全转过身去
-  PLAYER.yaw = cl.baseYaw + cl.lookOffset;
+  // 视线：不锁定朝向，玩家可以自由 360° 旋转视角（上下移动仍由 W / S 控制）
   // 顶部翻越
   if (PLAYER.y >= topY - 0.015 && input.f >= 0) {
-    // 尝试站上檐口：从墙面向内挪；若转角处有更宽的露台，则沿墙横向寻找落脚点
-    for (const sideOff of [0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5, 2.0, -2.0, 2.6, -2.6]) {
-      for (const inset of [PLAYER.radius + 0.12, PLAYER.radius + 0.3, PLAYER.radius + 0.55]) {
-        const ix = PLAYER.x + tx * sideOff - cl.nx * inset;
-        const iz = PLAYER.z + tz * sideOff - cl.nz * inset;
-        if (!bodyBlockedAt(ix, topY, iz) && Math.abs(supportBelow(ix, iz, topY) - topY) < 0.1) {
-          PLAYER.x = ix; PLAYER.z = iz; PLAYER.y = topY; PLAYER.vy = 0; PLAYER.vx = 0; PLAYER.vz = 0;
-          PLAYER.state = 'walk'; PLAYER.onGround = true; PLAYER.climb = null; PLAYER.climbCand = null; PLAYER.climbCooldown = 0.25;
-          document.body.classList.remove('climbing'); updateHudClimb();
-          return;
+    // 叠起来的方块 / 分段的墙：当前这一块到顶了，但同一面墙上紧挨着上面还有可攀爬的一段 →
+    // 切换到上面那段继续爬（以前会卡在下面这一块的顶部，永远爬不到顶）
+    const above = findClimbAbove(cl, col);
+    if (above) { cl.col = above; col = above; topY = above.y1; }
+    else {
+      // 尝试站上檐口：从墙面向内挪；若转角处有更宽的露台，则沿墙横向寻找落脚点
+      for (const sideOff of [0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5, 2.0, -2.0, 2.6, -2.6]) {
+        for (const inset of [PLAYER.radius + 0.12, PLAYER.radius + 0.3, PLAYER.radius + 0.55]) {
+          const ix = PLAYER.x + tx * sideOff - cl.nx * inset;
+          const iz = PLAYER.z + tz * sideOff - cl.nz * inset;
+          if (!bodyBlockedAt(ix, topY, iz) && Math.abs(supportBelow(ix, iz, topY) - topY) < 0.1) {
+            PLAYER.x = ix; PLAYER.z = iz; PLAYER.y = topY; PLAYER.vy = 0; PLAYER.vx = 0; PLAYER.vz = 0;
+            PLAYER.state = 'walk'; PLAYER.onGround = true; PLAYER.climb = null; PLAYER.climbCand = null; PLAYER.climbCooldown = 0.25;
+            document.body.classList.remove('climbing'); updateHudClimb();
+            return;
+          }
         }
       }
+      PLAYER.y = topY - 0.02;
     }
-    PLAYER.y = topY - 0.02;
   }
   // 下到地面
   const sup = supportBelow(PLAYER.x, PLAYER.z, PLAYER.y);
@@ -997,7 +1047,9 @@ function updatePlayer(dt, t) {
   PLAYER.bobAmt = damp(PLAYER.bobAmt, bobTarget, 6, dt);
   if (PLAYER.bobAmt > 0.01) PLAYER.bobPhase += dt * (4.6 + PLAYER.speedNow * 0.8);
   camBob = Math.sin(PLAYER.bobPhase * 2) * 0.022 * PLAYER.bobAmt;
-  const targetY = PLAYER.y + PLAYER.eye + camBob;
+  // 蹲下时镜头压低（平滑过渡），站起来恢复
+  const eyeH = PLAYER.eye - (PLAYER.crouching ? 0.62 : 0);
+  const targetY = PLAYER.y + eyeH + camBob;
   PLAYER.camY = damp(PLAYER.camY, targetY, 18, dt);
   camera.position.set(PLAYER.x, PLAYER.camY, PLAYER.z);
   camera.rotation.set(PLAYER.pitch, PLAYER.yaw, 0);
@@ -1024,7 +1076,7 @@ function setupDebugAPI() {
     start: (test = true) => { PLAYER.testMode = !!test; enterCampus({ test }); },
     teleport: (x, y, z, yaw = PLAYER.yaw, pitch = PLAYER.pitch) => {
       PLAYER.x = x; PLAYER.y = y; PLAYER.z = z; PLAYER.yaw = yaw; PLAYER.pitch = pitch; PLAYER.vy = 0; PLAYER.vx = 0; PLAYER.vz = 0;
-      PLAYER.state = 'walk'; PLAYER.climb = null; PLAYER.onGround = true; PLAYER.camY = y + PLAYER.eye;
+      PLAYER.state = 'walk'; PLAYER.climb = null; PLAYER.onGround = true; PLAYER.camY = y + PLAYER.eye; PLAYER.crouching = false;
       document.body.classList.remove('climbing'); updateHudClimb(); updatePlaceName(true);
       if (typeof updateZoneVisibility === 'function') updateZoneVisibility();
     },
@@ -1044,7 +1096,7 @@ function setupDebugAPI() {
       if (typeof updateZoneVisibility === 'function') updateZoneVisibility();
       return window.__CAMPUS__.getState();
     },
-    getState: () => ({ x: PLAYER.x, y: PLAYER.y, z: PLAYER.z, yaw: PLAYER.yaw, pitch: PLAYER.pitch, state: PLAYER.state, onGround: PLAYER.onGround, mode: PLAYER.mode, started: PLAYER.started, paused: PLAYER.paused, place: PLAYER.placeName, snow: ENV.snowAccum, weather: ENV.weather, season: ENV.season, footprintActive: ENV.footprintPool ? ENV.footprintPool.filter(f => f.active).length : 0, splashActive: ENV.splashParticles ? ENV.splashParticles.filter(p => p.active).length : 0, puddles: WORLD.puddles.length }),
+    getState: () => ({ x: PLAYER.x, y: PLAYER.y, z: PLAYER.z, yaw: PLAYER.yaw, pitch: PLAYER.pitch, state: PLAYER.state, onGround: PLAYER.onGround, fly: PLAYER.fly, crouching: PLAYER.crouching, mode: PLAYER.mode, started: PLAYER.started, paused: PLAYER.paused, place: PLAYER.placeName, snow: ENV.snowAccum, weather: ENV.weather, season: ENV.season, footprintActive: ENV.footprintPool ? ENV.footprintPool.filter(f => f.active).length : 0, splashActive: ENV.splashParticles ? ENV.splashParticles.filter(p => p.active).length : 0, puddles: WORLD.puddles.length }),
     debugInfo: () => ({ colliders: COLLIDERS.length, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, quality: ENV.quality, fps: window.__FPS__ || 0, renderScale: window.__RENDER_SCALE__ || null, gl: ENV.glRenderer || '', softwareGL: !!ENV.softwareGL, blast: (typeof blastInfo === 'function' ? blastInfo() : null), batch: BATCH_INFO }),
     // 物品 / 战斗 / 追捕调试接口
     attack: () => doAttack(),
@@ -1061,6 +1113,8 @@ function setupDebugAPI() {
     alertGuards: () => alertAllGuards(),
     restart: () => restartGame(),
     give: (kind, n = 1) => invAdd(kind, n),
+    teleportTo: (id) => teleportToWaypoint(id),
+    getWaypoints: () => WAYPOINTS.map(w => ({ id: w.id, name: w.name, x: w.x, y: w.y, z: w.z })),
     explodeAt: (x, y, z) => { explodeTNT(x, y, z); return blocksInfo(); },
     getBlocks: () => blocksInfo(),
     hurtPlayer: (n = 1) => { for (let i = 0; i < n; i++) guardHitPlayer({ name: 'debug' }); },
