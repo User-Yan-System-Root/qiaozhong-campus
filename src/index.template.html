@@ -311,7 +311,7 @@
 
       <div class="tut-row">
         <!--GIRLONLY-->
-        <div class="tut-card tut-girl">
+        <div class="tut-card tut-girl" id="tut-girl-card" hidden>
           <h3><span class="tut-k">07</span>螺舔脚</h3>
           <p>在<b>启明楼</b>里走动时，每次进入有 <b>80%</b> 的概率遇见女生<b>螺舔脚</b>（头像是你给的 SVG 做的加厚立体头，衣服前后都印着她的名字）。遇见后她会<b>不管你去哪儿都一直跟着</b>，直到把她打倒。</p>
           <p>她会用<b>浏览器朗读</b>不停问一些傻问题；攻击她，她就会哭着说「你们为什么针对我」。就算被打倒，这句话也会继续朗读完才停。</p>
@@ -344,7 +344,7 @@
           <h3><span class="tut-k">11</span>PVP 模式</h3>
           <p>开始界面点「PVP 模式」会先弹出<b>简单 / 困难</b>选择：简单模式玩家和 NPC 各 <b>100 点生命</b>；困难模式 NPC <b>200 点生命</b>、移动更快（仍比玩家慢），会搭方块、慢慢爬楼。顶部会显示<b>生命血条</b>（普通模式的「警卫攻击次数」不再出现），血量归零就失败。NPC 被你招惹后会<b>反击</b>——散步的同学会<b>停下原来的固定路线</b>，走到你（或螺舔脚）面前来打；它们也有你手里的武器（球棒、球拍、球类、TNT 等），但<b>不会用药水</b>。NPC 的攻击间隔 1 秒，切换武器要等 2 秒；它们扔排球只能用默认大小。</p>
           <!--GIRLONLY-->
-          <p><b>螺舔脚</b>在 PVP 里和普通模式完全一样：照样跟着你、问傻问题。但你招惹到的 NPC 会<b>先打她</b>，等她被打倒后才来打你。</p>
+          <p id="tut-pvp-girl" hidden><b>螺舔脚</b>在 PVP 里和普通模式完全一样：照样跟着你、问傻问题。但你招惹到的 NPC 会<b>先打她</b>，等她被打倒后才来打你。</p>
           <!--/GIRLONLY-->
           <p><b>药水</b>：生命恢复药水（喝下后每秒 +5 颗星，持续 4 分钟，回满停止）；生命增加药水（直接 +25 颗星，受伤先扣额外的）。喝一瓶 1 秒。玩家基础 100 颗星，药水额外加上去的星受伤时先扣。</p>
           <p><b>闪身步</b>：按 <span class="tut-key">Q</span> 或点「闪身步」按钮，在 NPC 攻击命中前按下就能躲开。PVP 里 <b>TNT</b> 不伤害任何人、不破坏地图，只会把 NPC 和玩家按方向<b>击飞</b>（最远约 10 格）。</p>
@@ -414,7 +414,7 @@
       <div class="enhance-step" data-enhance-step="1">
         <div class="modal-eyebrow">增强 · 1 / 3</div>
         <h2 class="modal-title">现在返回还来得及</h2>
-        <p class="modal-sub enhance-copy">继续之后，会出现原本不该出现在这里的东西。你也可以当没看见这个开关。</p>
+        <p class="modal-sub enhance-copy">继续之后，部分内容和体验会发生变化。没有奖励，也没有隐藏成就。</p>
         <div class="modal-actions">
           <button class="btn-small gold enhance-cancel" type="button" data-enhance-cancel>保持关闭</button>
           <button class="btn-small enhance-next" type="button" data-enhance-next>下一步</button>
@@ -422,8 +422,8 @@
       </div>
       <div class="enhance-step" data-enhance-step="2" hidden>
         <div class="modal-eyebrow">增强 · 2 / 3</div>
-        <h2 class="modal-title">她已经知道了</h2>
-        <p class="modal-sub enhance-copy">她会在你走进教学楼的时候等你。下一步不是必须点的。</p>
+        <h2 class="modal-title">这个开关不会带来好处</h2>
+        <p class="modal-sub enhance-copy">它只会让一部分体验变得不同。保持关闭不会影响其他功能。</p>
         <div class="modal-actions">
           <button class="btn-small gold enhance-cancel" type="button" data-enhance-cancel>保持关闭</button>
           <button class="btn-small enhance-next" type="button" data-enhance-next>仍然下一步</button>
@@ -432,7 +432,8 @@
       <div class="enhance-step" data-enhance-step="3" hidden>
         <div class="modal-eyebrow">增强 · 3 / 3</div>
         <h2 class="modal-title">最后一次</h2>
-        <p class="modal-sub enhance-copy">打开之后，她的出现就不再是偶然。不要截图，不要发到群里，也不要后悔。</p>
+        <p class="modal-sub enhance-copy">打开之后，这个开关不会自动关闭；如果需要，只能手动回来关。</p>
+        <p class="enhance-danger">出了事与开发者无关！！</p>
         <div class="modal-actions">
           <button class="btn-small gold enhance-cancel" type="button" data-enhance-cancel>保持关闭</button>
           <button class="btn-small enhance-next enhance-confirm" type="button" data-enhance-confirm>打开增强</button>

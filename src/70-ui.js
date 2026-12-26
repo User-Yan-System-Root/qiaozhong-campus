@@ -99,6 +99,9 @@ function updateBobUI() {
 }
 function updateEnhanceUI() {
   const t = $('#enhance-toggle'); if (t) t.classList.toggle('on', !!APP_SETTINGS.enhance);
+  const on = !!APP_SETTINGS.enhance;
+  const card = document.getElementById('tut-girl-card'); if (card) card.hidden = !on;
+  const pvpGirl = document.getElementById('tut-pvp-girl'); if (pvpGirl) pvpGirl.hidden = !on;
 }
 function updatePvpHud() {
   const el = $('#pvp-hud'); if (!el) return;
