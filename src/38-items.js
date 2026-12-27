@@ -530,6 +530,8 @@ function clearPvpState() {
     if (c.kind !== 'girl') { c.maxHp = c.baseMaxHp || 20; c.hp = c.maxHp; }
     else if (c.baseMaxHp) { c.maxHp = c.baseMaxHp; c.hp = Math.min(c.hp, c.maxHp); }
     c.pvpAngry = false; c.pvpWeapon = null; c.atkCd = 0; c.switchCd = 0; c.knock = null;
+    if (typeof npcNavClear === 'function') npcNavClear(c);
+    if (c.nav && c.nav.breakB && c.nav.breakB.mesh) { try { c.nav.breakB.mesh.scale.setScalar(1); } catch (e) { } }
     if (c.kind === 'runner') { c.attackT = 0; c.attackType = 'punch'; c.nextAttack = 'kick'; }
   }
   for (const gd of (GAME.guards || [])) { gd.state = 'idle'; gd.attackAt = 0; }
@@ -602,45 +604,42 @@ function updatePvpFighters(dt) {
     const dh = Math.hypot(dx, dz);
     if (!isGuard) {
       if (c.kind === 'attendee' && c.pvpAngry && typeof standUpAttendee === 'function') standUpAttendee(c);
-      if (dh > 1.3) {
-        const npcSpeed = GAME.pvpDifficulty === 'hard' ? 4.6 : 3.1;
-        // 带碰撞地追人：不能再直接穿过围墙 / 围栏 / 方块（和警卫一样分轴检测，可沿墙滑动）
-        moveNpcWithCollision(g, dx / dh * npcSpeed * dt, dz / dh * npcSpeed * dt);
-      } else if (dh < 0.75) {
-        moveNpcWithCollision(g, -(dx / (dh || 1)) * 1.1 * dt, -(dz / (dh || 1)) * 1.1 * dt);
-      }
-      if (dh > 0.04) g.rotation.y = (c.kind === 'walker' || c.kind === 'runner' || c.kind === 'attendee') ? Math.atan2(-dx, -dz) : Math.atan2(dx, dz);
-      const hardClimb = GAME.pvpDifficulty === 'hard' && ty - g.position.y > 0.65 && c.kind !== 'runner';
-      if (hardClimb) {
-        // 困难模式：不要瞬间窜上去，按比玩家慢的速度攀爬，四肢做攀爬动作，途中还会搭方块
-        g.position.y += Math.min(ty + 0.05 - g.position.y, 1.35 * dt);
-        c.npcClimbing = true;
-        if (now >= (c.buildCd || 0) && typeof placeBlockAt === 'function') {
-          c.buildCd = now + 2.2;
-          const fwd = dh > 0.01 ? 0.9 / dh : 0;
-          const bx = Math.floor(g.position.x + dx * fwd) + 0.5;
-          const bz = Math.floor(g.position.z + dz * fwd) + 0.5;
-          let surf = supportBelow(bx, bz, g.position.y + 0.4); if (surf < -50) surf = Math.max(0, Math.floor(g.position.y));
-          placeBlockAt((Math.floor(now * 10 + c.id) % 2) ? 'white_wool' : 'oak_planks', bx, surf + 0.5, bz);
+      const hard = GAME.pvpDifficulty === 'hard';
+      // 寻路（39-nav.js）：分轴滑动、绕墙找门 / 洞、踩 1m 台阶；困难模式才搭方块 / 拆方块（拆一块 20 秒）；
+      // 简单模式爬不了墙，被挡死时原地什么都不做，5 分钟后带碰撞地走回原位并重置状态
+      if (typeof npcNavChase === 'function') {
+        const nav = npcNavChase(c, g, tx, tz, ty, hard ? 4.6 : 3.1, dt, { hard, canStep: c.kind !== 'runner', canBuild: hard, canBreak: hard });
+        if (nav.returned) { if (dh > 0.04) g.rotation.y = Math.atan2(-dx, -dz); continue; }
+        if (nav.gaveUp || nav.returning) {          // 原地待着 / 往家走：不攻击、不攀爬
+          c.npcClimbing = false;
+          if (g.userData && g.userData.legs) {
+            const sw = nav.moved ? Math.sin(now * 8 + c.id) * 0.35 : 0;
+            g.userData.legs[0].rotation.x = sw; g.userData.legs[1].rotation.x = -sw;
+            g.userData.arms[0].rotation.x = -sw * 0.6; g.userData.arms[1].rotation.x = sw * 0.6;
+          }
+          if (nav.returning && dh > 0.04) g.rotation.y = Math.atan2(-dx, -dz);
+          continue;
         }
-      } else {
-        // 普通/简单 PVP：贴着地面走（不再无视楼板/围墙直接“飘”到玩家所在的高度）
-        const surf = supportBelow(g.position.x, g.position.z, g.position.y + 0.6, 0.3);
-        if (surf > -50) g.position.y += (surf + 0.05 - g.position.y) * (1 - Math.exp(-dt * 10));
-        else g.position.y += ((ty || 0) + 0.05 - g.position.y) * (1 - Math.exp(-dt * 5));
-        c.npcClimbing = false;
-      }
-      // 被招惹的散步同学 / 站起来的参会老师：走到目标面前，四肢摆动；攀爬时用攀爬动作
-      if (g.userData && g.userData.legs) {
-        if (c.npcClimbing) {
-          const sw = Math.sin(now * 5.5 + c.id) * 0.55;
-          g.userData.legs[0].rotation.x = sw; g.userData.legs[1].rotation.x = -sw;
-          g.userData.arms[0].rotation.x = -sw * 1.15; g.userData.arms[1].rotation.x = sw * 1.15;
-        } else {
-          const sw = Math.sin(now * 8 + c.id) * 0.35;
-          g.userData.legs[0].rotation.x = sw; g.userData.legs[1].rotation.x = -sw;
-          g.userData.arms[0].rotation.x = -sw * 0.6; g.userData.arms[1].rotation.x = sw * 0.6;
+        c.npcClimbing = !!nav.climbed;
+        c.npcBreaking = !!nav.breaking;
+        if (dh > 0.04) g.rotation.y = (c.kind === 'walker' || c.kind === 'runner' || c.kind === 'attendee') ? Math.atan2(-dx, -dz) : Math.atan2(dx, dz);
+        if (g.userData && g.userData.legs) {
+          if (c.npcBreaking) {
+            // 拆方块：对着方块抬手敲（0.5s 一次）
+            const sw = Math.sin(now * 6 + c.id) * 0.5;
+            g.userData.arms[1].rotation.x = -1.2 + sw * 0.6; g.userData.arms[0].rotation.x = -sw * 0.3;
+            g.userData.legs[0].rotation.x = 0; g.userData.legs[1].rotation.x = 0;
+          } else if (c.npcClimbing) {
+            const sw = Math.sin(now * 5.5 + c.id) * 0.55;
+            g.userData.legs[0].rotation.x = sw; g.userData.legs[1].rotation.x = -sw;
+            g.userData.arms[0].rotation.x = -sw * 1.15; g.userData.arms[1].rotation.x = sw * 1.15;
+          } else {
+            const sw = nav.moved ? Math.sin(now * 8 + c.id) * 0.35 : 0;
+            g.userData.legs[0].rotation.x = sw; g.userData.legs[1].rotation.x = -sw;
+            g.userData.arms[0].rotation.x = -sw * 0.6; g.userData.arms[1].rotation.x = sw * 0.6;
+          }
         }
+        // 正在拆 / 搭方块时不隔墙打人（下面的攻击判定仍然保留距离和高度差检查）
       }
     }
     // 衰割（操场跑步的成年人）在 PVP 里只会用拳脚：不切换武器、不扔东西，每下 2 点伤害
@@ -1589,23 +1588,47 @@ function updateGuards(dt) {
       const hard = GAME.pvp && GAME.pvpDifficulty === 'hard';
       const speed = gd.name === '王警卫' ? (hard ? 5.0 : 4.45) : (hard ? 4.6 : 4.15);
       let climbing = false;
+      let breaking = false;
+      // PVP 下警卫也走和普通 NPC 一样的寻路（不再“被挡住就到处乱放方块 / 直接往上飘”）：
+      // 简单模式踩 1m 台阶 / 绕路走洞口，被挡死就原地等 5 分钟后回岗；困难模式遇到墙 / 玩家垫高的方块才
+      // 在脚下垫方块一级一级上去，实在过不去就拆挡路的那一块（20 秒）。
+      if (GAME.pvp && typeof npcNavChase === 'function') {
+        const nav = npcNavChase(c, grp, px, pz, py, speed, dt, { hard, canStep: true, canBuild: hard, canBreak: hard });
+        if (nav.returned) { gd.state = 'idle'; grp.rotation.z = 0; grp.rotation.x = 0; grp.rotation.y = gd.homeYaw; continue; }
+        if (nav.gaveUp || nav.returning) {
+          grp.rotation.z = 0; grp.rotation.x = 0;
+          continue;
+        }
+        climbing = !!nav.climbed; breaking = !!nav.breaking;
+        x = grp.position.x; y = grp.position.y; z = grp.position.z;
+        const t = now;
+        if (breaking) {
+          grp.rotation.z = 0; grp.rotation.x = 0;
+          grp.position.y = y + Math.abs(Math.sin(t * 6 + gd.index)) * 0.02;
+        } else {
+          grp.rotation.y = Math.atan2(px - x, pz - z);
+          grp.position.y = y + Math.abs(Math.sin(t * (climbing ? 7 : 11) + gd.index)) * 0.045;
+          grp.rotation.z = climbing ? Math.sin(t * 7 + gd.index) * 0.16 : Math.sin(t * 11 + gd.index) * 0.035;
+          grp.rotation.x = climbing ? Math.sin(t * 7 + gd.index) * 0.08 : 0;
+        }
+        const d3 = Math.hypot(px - x, (py + 1.0) - (y + 1.0), pz - z);
+        if (d3 < 1.5 && now >= gd.attackAt) {
+          gd.attackAt = now + 1.0;
+          if (!GAME.pvp) guardHitPlayer(gd);
+        }
+        nearest = Math.min(nearest, Math.hypot(px - x, py - y, pz - z));
+        continue;
+      }
       if (distH > 0.85) {
         const mx = dx / distH * speed * dt, mz = dz / distH * speed * dt;
         const blockedX = pointBlocked(x + mx, y + 0.4, z, 0.3) || bodyBlockedAt(x + mx, y, z, 0.3, 1.7);
         const blockedZ = pointBlocked(x, y + 0.4, z + mz, 0.3) || bodyBlockedAt(x, y, z + mz, 0.3, 1.7);
         if (blockedX || blockedZ) {
-          // 前面被挡住就往上爬：手扒住墙沿，不会被同一帧的重力拉回去
+          // 普通模式：前面被挡住就往上爬：手扒住墙沿，不会被同一帧的重力拉回去
           climbing = true;
-          y += (GAME.pvp && GAME.pvpDifficulty === 'hard' ? 1.35 : 4.6) * dt;
+          y += 4.6 * dt;
           if (blockedX && !blockedZ) z += mz;
           else if (blockedZ && !blockedX) x += mx;
-          // 困难模式：警卫也会搭方块（帅哥/螺舔脚除外）
-          if (GAME.pvp && GAME.pvpDifficulty === 'hard' && now >= (gd.buildCd || 0) && typeof placeBlockAt === 'function') {
-            gd.buildCd = now + 2.2;
-            const bx = Math.floor(x + (dx / (distH || 1)) * 0.9) + 0.5, bz = Math.floor(z + (dz / (distH || 1)) * 0.9) + 0.5;
-            const surfB = supportBelow(bx, bz, y + 0.4, 0.3);
-            placeBlockAt((Math.floor(now * 10 + gd.index) % 2) ? 'white_wool' : 'oak_planks', bx, (surfB > -50 ? surfB : Math.max(0, Math.floor(y))) + 0.5, bz);
-          }
         } else { x += mx; z += mz; }
       }
       const surf = supportBelow(x, z, y + 0.1, 0.3);
@@ -1680,7 +1703,7 @@ function restartGame(opts = {}) {
   for (const e of ITEM_WORLD.entities.slice()) removeWorldItem(e);
   ITEM_WORLD.entities.length = 0;
   // 生物复位
-  for (const c of CREATURES) { c.alive = true; c.hp = c.maxHp; c.respawn = 0; c.knock = null; c.pvpAngry = false; c.pvpWeapon = null; c.atkCd = 0; c.switchCd = 0; if (c.home) c.group.position.set(c.home.x, c.home.y, c.home.z); if (c.hideTarget) c.hideTarget.visible = true; }
+  for (const c of CREATURES) { c.alive = true; c.hp = c.maxHp; c.respawn = 0; c.knock = null; c.pvpAngry = false; c.pvpWeapon = null; c.atkCd = 0; c.switchCd = 0; c.npcClimbing = false; c.npcBreaking = false; if (typeof npcNavClear === 'function') npcNavClear(c); if (c.home) c.group.position.set(c.home.x, c.home.y, c.home.z); if (c.hideTarget) c.hideTarget.visible = true; }
   for (const gd of (GAME.guards || [])) { gd.state = 'idle'; gd.attackAt = 0; gd.group.rotation.z = 0; gd.group.rotation.x = 0; gd.group.rotation.y = gd.homeYaw; gd.group.position.set(gd.home.x, gd.home.y, gd.home.z); }
   if (typeof WORLD !== 'undefined' && WORLD.shuaige) {
     WORLD.shuaige.runS = (typeof PLAYGROUND !== 'undefined') ? PLAYGROUND.straightX : 0; WORLD.shuaige.phase = 0;

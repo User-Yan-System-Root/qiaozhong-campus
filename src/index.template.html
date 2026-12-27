@@ -343,7 +343,7 @@
         </div>
         <div class="tut-card tut-pvp">
           <h3><span class="tut-k">11</span>PVP 模式</h3>
-          <p>开始界面点「PVP 模式」会先弹出<b>简单 / 困难</b>选择：简单模式玩家和 NPC 各 <b>100 点生命</b>；困难模式 NPC <b>200 点生命</b>、移动更快（仍比玩家慢），会搭方块、慢慢爬楼。顶部会显示<b>生命血条</b>（普通模式的「警卫攻击次数」不再出现），血量归零就失败。NPC 被你招惹后会<b>反击</b>——散步的同学会<b>停下原来的固定路线</b>，走到你（或螺舔脚）面前来打；它们也有你手里的武器（球棒、球拍、球类、TNT 等），但<b>不会用药水</b>。NPC 的攻击间隔 1 秒，切换武器要等 2 秒；它们扔排球只能用默认大小。</p>
+          <p>开始界面点「PVP 模式」会先弹出<b>简单 / 困难</b>选择：简单模式玩家和 NPC 各 <b>100 点生命</b>，NPC 不会爬墙（只能走、踩 1m 方块台阶、钻洞口；被挡死就原地待着，5 分钟后带碰撞走回原位）；困难模式 NPC <b>200 点生命</b>、移动更快（仍比玩家慢），被挡住才在自己脚下垫方块搭高，实在过不去就把挡路的方块拆掉（拆一块 <b>20 秒</b>）。顶部会显示<b>生命血条</b>（普通模式的「警卫攻击次数」不再出现），血量归零就失败。NPC 被你招惹后会<b>反击</b>——散步的同学会<b>停下原来的固定路线</b>，走到你（或螺舔脚）面前来打；它们也有你手里的武器（球棒、球拍、球类、TNT 等），但<b>不会用药水</b>。NPC 的攻击间隔 1 秒，切换武器要等 2 秒；它们扔排球只能用默认大小。</p>
           <!--GIRLONLY-->
           <p id="tut-pvp-girl" hidden><b>螺舔脚</b>在 PVP 里和普通模式完全一样：照样跟着你、问傻问题。但你招惹到的 NPC 会<b>先打她</b>，等她被打倒后才来打你。</p>
           <!--/GIRLONLY-->
@@ -401,10 +401,10 @@
       <h2 class="modal-title" id="pvp-title">选择 PVP 模式</h2>
       <p class="modal-sub">难度只影响 NPC，不影响玩家操作</p>
       <div class="pvp-diff">
-        <button type="button" class="pvp-diff-btn" id="btn-pvp-easy"><b>简单模式</b><span>NPC 100 点生命 · 正常反击速度</span></button>
-        <button type="button" class="pvp-diff-btn hard" id="btn-pvp-hard"><b>困难模式</b><span>NPC 200 点生命 · 更快 · 会搭方块和慢速爬楼</span></button>
+        <button type="button" class="pvp-diff-btn" id="btn-pvp-easy"><b>简单模式</b><span>NPC 100 点生命 · 正常反击速度 · 不会爬墙 / 搭方块</span></button>
+        <button type="button" class="pvp-diff-btn hard" id="btn-pvp-hard"><b>困难模式</b><span>NPC 200 点生命 · 更快 · 会垫方块爬墙 / 拆方块</span></button>
       </div>
-      <p class="modal-sub" style="margin:14px 0 0">困难模式里除了衰割和螺舔脚，其他 NPC 都能搭橡木/羊毛方块，也会配着攀爬动作慢慢爬楼；它们仍然比自动疾跑的你慢。</p>
+      <p class="modal-sub" style="margin:14px 0 0">简单模式：NPC 不会爬墙，只能贴着地面走、踩上 1m 的方块台阶、钻炸开的洞；被墙或方块彻底挡住时会原地待着，5 分钟后才自己回去。困难模式：遇到挡路的墙 / 你搭高的方块，会先在自己脚下垫方块一级一级上去，实在过不去就拆掉挡路的那一块（拆一块 20 秒）。它们仍然比自动疾跑的你慢。</p>
     </div>
   </div>
 

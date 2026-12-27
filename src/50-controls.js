@@ -35,7 +35,7 @@ function rampHeightAt(c, x) {
   const t = clamp((x - c.ramp.x0) / (c.ramp.x1 - c.ramp.x0), 0, 1);
   return c.ramp.y0 + (c.ramp.y1 - c.ramp.y0) * t;
 }
-function supportBelow(x, z, y, r = PLAYER.radius) {
+function supportBelow(x, z, y, r = PLAYER.radius, skipTag = null) {
   // 默认地形高度为 0；只有 y 在 0 上方时才把 0 当作候选（地下场馆需要得到真实地板）
   // 地下楼梯间洞口范围内没有地面，避免玩家凭空站在洞口上方
   const inShaftHole = x > -36.5 && x < -28.55 && z > 12.85 && z < 15.45;
@@ -46,6 +46,7 @@ function supportBelow(x, z, y, r = PLAYER.radius) {
   // 否则 supportBelow 会把脚底上方一点的坑壁判成没有地面，人就会一直掉下去。
   let best = (y + 0.09 + 0.62 >= gh && !inShaftHole) ? gh : -Infinity;
   for (const c of COLLIDERS) {
+    if (skipTag && c.tag === skipTag) continue;      // 只算静态地形 / 建筑，不算某一类碰撞盒（PVP 生物踩台阶用）
     if (c.ramp) {
       if (!overlapsXZ(c, x, z, r * 0.86)) continue;
       const h = rampHeightAt(c, x);

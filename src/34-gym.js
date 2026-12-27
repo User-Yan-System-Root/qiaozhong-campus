@@ -754,14 +754,17 @@ function standUpAttendee(c) {
   g.userData = p.userData;
   c._standing = p;
 }
-function resetAttendeeModels() {
+function resetAttendeeModels(only = null) {
   if (typeof CREATURES === 'undefined') return;
   for (const c of CREATURES) {
+    if (only && c !== only) continue;
     if (c.kind !== 'attendee' || !c._standing) continue;
     const st = c._standing;
     if (st.parent) st.parent.remove(st);
     c._standing = null;
     for (const ch of c.group.children) ch.visible = true;
     c.group.userData = null;
+    // 恢复成坐姿时让模型回到原位（被追后走回来 / 放弃后回位）
+    if (c.home) { c.group.position.set(c.home.x, c.home.y, c.home.z); }
   }
 }
