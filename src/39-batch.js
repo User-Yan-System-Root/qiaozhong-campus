@@ -4,6 +4,8 @@
    逐帧提交 3000+ 次 draw call 会让浏览器主线程与显卡都很吃力。
    这里把「不会动、非透明、同材质」的静态网格在世界坐标下合并成少数几个大网格，
    动画物体（旗子、行人、水波、雪花、冰凌等）全部排除在外，保持原有表现。
+   v1.14：纯色 Lambert 桶再按顶点色合成极少数大网格；几何/材质/投影一致的
+   InstancedMesh 合并实例矩阵。两者都不改变像素结果，只减少 draw call。
    ========================================================================== */
 let BATCH_INFO = { groups: 0, meshes: 0, drawSources: 0, tris: 0 };
 /** 按区域分批加载：地下体育馆、楼梯间只在玩家靠近/身处其中时才渲染 */
@@ -158,6 +160,76 @@ function batchStaticScene() {
     b.tris += (geo.index ? geo.index.count : geo.attributes.position.count) / 3;
   });
 
+  /* ---------- 2b. 纯色静态网格按顶点色合批 ----------
+     上面的合批按「材质签名」分桶：同材质的合并成一个网格，但颜色不同的纯色材质仍各占一个桶，
+     每个桶一次 draw call。校园里有 100+ 个这样的纯色桶（花坛边、长椅、栏杆、底座…）。
+     这里把所有「不透明、无贴图、无自发光」的 Lambert 纯色桶再按（区域/投影/受影）
+     合成极少数大网格：把材质颜色写进顶点色 attribute，材质换成一个共享的白色
+     vertexColors 材质。漫反射色 = 顶点色，着色公式与原来一致，画面不变，
+     而每个相机少掉一百多次 draw call（主线程压力主要来自提交 draw call）。
+     带贴图 / 半透明 / 自发光 / 运行时会被改色的材质一律跳过，保持原样。 */
+  const vcGroups = new Map();
+  const vcReject = {};
+  const vcNo = (r) => { vcReject[r] = (vcReject[r] || 0) + 1; };
+  for (const [key, b] of buckets) {
+    if (b.transparentNoDW) continue;
+    const m = b.mat;
+    if (!m || m.type !== 'MeshLambertMaterial') { vcNo('matType'); continue; }
+    if (m.map || m.alphaMap || m.emissiveMap || m.bumpMap || m.normalMap || m.aoMap) { vcNo('texture'); continue; }
+    if (m.transparent || m.opacity < 1 || m.depthWrite === false) { vcNo('transparent'); continue; }
+    if (m.emissive && m.emissive.getHex() !== 0) { vcNo('emissive'); continue; }
+    if (m.vertexColors || m.side !== THREE.FrontSide || m.flatShading) { vcNo('vcolor/side/flat'); continue; }
+    if (m.alphaTest > 0 || m.polygonOffset || m.toneMapped === false || m.fog === false) { vcNo('alphaTest/poly/fog'); continue; }
+    if (m.userData && (m.userData.noBlast || m.userData.__blastPatched)) { vcNo('noBlast'); continue; }
+    if (runtimeMats.has(m)) { vcNo('runtimeMat'); continue; }
+    // 桶里只要有一个网格不合格，整桶保持在原来的合批里不动
+    let bucketOK = true;
+    for (const o of b.list) {
+      if (!o.visible) { vcNo('hidden'); bucketOK = false; break; }
+      const g = o.geometry;
+      if (!g || !g.attributes || !g.attributes.position || !g.attributes.normal || !g.attributes.uv) { vcNo('geoAttrs'); bucketOK = false; break; }
+      if (g.morphAttributes && Object.keys(g.morphAttributes).length) { vcNo('morph'); bucketOK = false; break; }
+      let attrOK = true;
+      for (const name of Object.keys(g.attributes)) if (!SKIP_ATTRS.has(name)) { attrOK = false; break; }
+      if (!attrOK) { vcNo('extraAttr'); bucketOK = false; break; }
+    }
+    if (!bucketOK) continue;
+    const vk = `${b.zone || 'main'}|${b.cast ? 1 : 0}|${b.recv ? 1 : 0}`;
+    let grp = vcGroups.get(vk);
+    if (!grp) { grp = { zone: b.zone, cast: b.cast, recv: b.recv, list: [], keys: [] }; vcGroups.set(vk, grp); }
+    for (const o of b.list) grp.list.push({ o, color: m.color });
+    grp.keys.push(key);
+  }
+  let vcGroupCount = 0, vcMeshCount = 0;
+  for (const grp of vcGroups.values()) {
+    if (grp.list.length < 2) continue;
+    const geos = [];
+    for (const { o, color } of grp.list) {
+      const g = o.geometry.clone();
+      g.applyMatrix4(o.matrixWorld);
+      const n = g.attributes.position.count;
+      const arr = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { arr[i * 3] = color.r; arr[i * 3 + 1] = color.g; arr[i * 3 + 2] = color.b; }
+      g.setAttribute('color', new THREE.Float32BufferAttribute(arr, 3));
+      geos.push(g);
+    }
+    let merged;
+    try { merged = mergeGeometries(geos); } catch (err) { geos.forEach(g => g.dispose()); continue; }
+    geos.forEach(g => g.dispose());
+    if (merged.groups) merged.clearGroups();
+    const vmat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
+    vmat.name = 'vc';
+    const vmesh = new THREE.Mesh(merged, vmat);
+    vmesh.castShadow = grp.cast; vmesh.receiveShadow = grp.recv;
+    vmesh.matrixAutoUpdate = false;
+    vmesh.name = 'batched-vc:' + grp.list.length;
+    if (grp.zone && ZONES[grp.zone]) ZONES[grp.zone].group.add(vmesh); else scene.add(vmesh);
+    for (const k of grp.keys) buckets.delete(k);
+    for (const { o } of grp.list) toRemove.push(o);
+    vcGroupCount++; vcMeshCount += grp.list.length;
+    merged.userData.batchedCount = grp.list.length;
+  }
+
   /* ---------- 3. 合并每组 ---------- */
   let mergedGroups = 0, mergedMeshes = 0, mergedTris = 0;
   // 记录没有被合并的静态单体：之后按渲染区块距离隐藏（大合并块交给相机远裁剪）
@@ -198,6 +270,78 @@ function batchStaticScene() {
   }
   for (const o of toRemove) if (o.parent) o.parent.remove(o);
 
+  /* ---------- 3b. 同类实例化网格合并 ----------
+     窗带、窗框、栏杆立柱这些按楼各建一个的 InstancedMesh，几何体参数、材质、投影标记
+     完全一致；把它们的实例矩阵拼进同一个 InstancedMesh，画面一模一样，draw call 减半。
+     规则很保守：只合并直接挂在场景/区域组下、没有被运行时引用、没有自定义 userData
+     （按 32m 分块的树冠带 rdCenter，必须保留分块做视锥/视距裁剪）、不透明、静态缓冲的实例网格。 */
+  const instRefs = new Set();
+  for (const k in WORLD) {
+    const v = WORLD[k]; if (!v) continue;
+    if (v.isObject3D) instRefs.add(v);
+    else if (v.mesh && v.mesh.isObject3D) instRefs.add(v.mesh);
+    else if (v.group && v.group.isObject3D) instRefs.add(v.group);
+  }
+  for (const k in ENV) { const v = ENV[k]; if (v && v.isObject3D) instRefs.add(v); }
+  const instGroups = new Map();
+  scene.traverse(o => {
+    if (!o.isInstancedMesh || !o.visible || !o.count) return;
+    if (instRefs.has(o) || o.renderOrder) return;
+    if (o.userData && Object.keys(o.userData).length) return;
+    if (o.parent !== scene && !(o.parent && o.parent.parent === scene && o.parent.name && o.parent.name.startsWith('zone-'))) return;
+    const m = o.material;
+    if (!m || Array.isArray(m) || m.transparent || m.depthWrite === false) return;
+    if (o.instanceMatrix && o.instanceMatrix.usage !== THREE.StaticDrawUsage) return;
+    const g = o.geometry;
+    if (!g || !g.attributes || !g.attributes.position) return;
+    if (g.morphAttributes && Object.keys(g.morphAttributes).length) return;
+    // 几何签名：基本几何体带 parameters（尺寸/分段），自定义几何体只认同一个对象
+    const gk = g.type + '|' + (g.parameters ? JSON.stringify(g.parameters) : g.uuid) + '|' +
+      Object.keys(g.attributes).sort().join(',') + '|' + g.attributes.position.count + '|' + (g.index ? 'i' + g.index.count : 'n');
+    const zone = o.parent === scene ? '' : o.parent.name;
+    const key = [zone, gk, m.uuid, o.castShadow ? 1 : 0, o.receiveShadow ? 1 : 0, o.instanceColor ? 1 : 0, o.frustumCulled ? 1 : 0].join('#');
+    let grp = instGroups.get(key);
+    if (!grp) { grp = { list: [], first: o, parent: o.parent }; instGroups.set(key, grp); }
+    grp.list.push(o);
+  });
+  let instGroupCount = 0, instMeshCount = 0;
+  const tmpM = new THREE.Matrix4();
+  const tmpColor = new THREE.Color();
+  for (const grp of instGroups.values()) {
+    if (grp.list.length < 2) continue;
+    const src = grp.first;
+    const total = grp.list.reduce((s, o) => s + o.count, 0);
+    const im = new THREE.InstancedMesh(src.geometry, src.material, total);
+    im.castShadow = src.castShadow; im.receiveShadow = src.receiveShadow;
+    im.frustumCulled = src.frustumCulled;
+    im.name = 'batched-inst:' + grp.list.length;
+    const hasColor = !!src.instanceColor;
+    let idx = 0;
+    for (const o of grp.list) {
+      const srcArr = o.instanceMatrix.array;
+      const world = o.matrixWorld;
+      for (let i = 0; i < o.count; i++) {
+        tmpM.fromArray(srcArr, i * 16);
+        if (world) tmpM.premultiply(world);
+        im.setMatrixAt(idx, tmpM);
+        if (hasColor && o.instanceColor) {
+          const ca = o.instanceColor.array;
+          tmpColor.setRGB(ca[i * 3], ca[i * 3 + 1], ca[i * 3 + 2]);
+          im.setColorAt(idx, tmpColor);
+        }
+        idx++;
+      }
+    }
+    im.instanceMatrix.needsUpdate = true;
+    if (hasColor && im.instanceColor) im.instanceColor.needsUpdate = true;
+    if (typeof im.computeBoundingSphere === 'function') im.computeBoundingSphere();
+    if (typeof im.computeBoundingBox === 'function') im.computeBoundingBox();
+    grp.parent.add(im);
+    for (const o of grp.list) if (o.parent) o.parent.remove(o);
+    instGroupCount++; instMeshCount += grp.list.length;
+  }
+  WORLD.batchInst = { groups: instGroupCount, meshes: instMeshCount };
+
   // 未被合并的零散物体（透明玻璃、单片几何等）也归入所属区域组，保持一致
   const leftovers = [];
   scene.traverse(o => {
@@ -217,6 +361,6 @@ function batchStaticScene() {
   if (typeof updateZoneVisibility === 'function') updateZoneVisibility();
 
   scene.updateMatrixWorld(true);
-  BATCH_INFO = { groups: mergedGroups, meshes: mergedMeshes, drawSources: mergedMeshes - mergedGroups, tris: Math.round(mergedTris), singles: [...buckets.values()].filter(b => b.list.length === 1).length };
+  BATCH_INFO = { groups: mergedGroups, meshes: mergedMeshes, drawSources: mergedMeshes - mergedGroups, tris: Math.round(mergedTris), singles: [...buckets.values()].filter(b => b.list.length === 1).length, vcGroups: vcGroupCount, vcMeshes: vcMeshCount, vcReject, instGroups: instGroupCount, instMeshes: instMeshCount };
   return BATCH_INFO;
 }
