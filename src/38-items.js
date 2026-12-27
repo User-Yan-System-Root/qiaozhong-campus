@@ -845,7 +845,10 @@ function findAimPlacedBlock(maxDist = 3.6) {
   }
   return best;
 }
-/** 我的世界式放置目标：射线找到最近的可放置表面，贴着命中面外侧生成一个 1m 方块（切向对齐 1m 网格） */
+/** 我的世界式放置目标：射线找到最近的可放置表面，贴着命中面外侧生成一个 1m 方块。
+ *  所有方块都严格对齐 1m 网格（x / y / z 三个轴的中心都是整数 + 0.5），像《我的世界》一样：
+ *  命中的面在 x 轴方向 → 整列 x ± 1；在 y 轴方向 → 整层 y ± 1；在 z 轴方向 → 整排 z ± 1。
+ *  不再出现「法线方向偏移 0.502、切向却仍用 floor 后半个格」这种一半对齐一半没对齐的错位。 */
 function findPlaceTarget(maxDist = 4.5) {
   const o = viewOrigin(), d = viewDirVec();
   const hits = [];
@@ -856,7 +859,7 @@ function findPlaceTarget(maxDist = 4.5) {
     const hx = o.x + d.x * hit.t, hy = o.y + d.y * hit.t, hz = o.z + d.z * hit.t;
     // 被 TNT 炸开的薄墙 / 被炸掉的道具不算有效表面
     if (typeof blastOpensCollider === 'function' && blastOpensCollider(c, hx, hy, hz)) continue;
-    hits.push({ t: hit.t, axis: hit.axis, side: hit.side, x: hx, y: hy, z: hz });
+    hits.push({ t: hit.t, axis: hit.axis, side: hit.side, x: hx, y: hy, z: hz, col: c });
   }
   // 草地 / 广场地面（y = 0）
   if (d.y < -1e-6) {
@@ -866,12 +869,14 @@ function findPlaceTarget(maxDist = 4.5) {
   if (!hits.length) return null;
   hits.sort((a, b) => a.t - b.t);
   for (const h of hits) {
-    // 贴着命中面外侧放：法线方向紧挨表面（留 2mm 防止嵌进墙里），另外两个方向对齐 1m 网格
+    // 命中点所在的 1m 格（另外两个切向轴）；法线方向则取「紧挨命中面外侧」的那个整数格。
+    // 三个轴的中心都严格是「整数 + 0.5」，这样方块只会落在整格上，不会出现半格错位。
     const pos = { x: Math.floor(h.x) + 0.5, y: Math.floor(h.y) + 0.5, z: Math.floor(h.z) + 0.5 };
-    pos[h.axis] = h[h.axis] + h.side * 0.502;
+    // 沿法线方向紧贴命中面外侧取格：命中面的外表面坐标就是格子的边界（整数或半整数）
+    const face = h[h.axis] + h.side * 0.0005;      // 稍微推进到面外侧，避免浮点误差落回墙内
+    pos[h.axis] = (h.side > 0 ? Math.floor(face) + 0.5 : Math.ceil(face) - 0.5);
     const cx = pos.x, cy = pos.y, cz = pos.z;
-    // 放置限制只有一条：方块不能和玩家的碰撞箱重叠（不能放进自己身体里）。
-    // 跳起来时碰撞箱离开地面，只要脚底高过方块顶（跳跃最高约 1.25 格），就能在脚下瞬间放方块
+    // 跳过与玩家重叠的格子（不把方块放进自己身体里）；跳起来碰撞箱离地时就能在脚下放
     if (cx + 0.5 > PLAYER.x - PLAYER.radius && cx - 0.5 < PLAYER.x + PLAYER.radius &&
         cz + 0.5 > PLAYER.z - PLAYER.radius && cz - 0.5 < PLAYER.z + PLAYER.radius &&
         cy + 0.5 > PLAYER.y + 0.001 && cy - 0.5 < PLAYER.y + PLAYER.height) continue;
