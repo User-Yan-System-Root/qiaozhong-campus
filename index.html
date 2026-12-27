@@ -860,7 +860,7 @@ body.flying #crosshair::after { border-color: rgba(130,205,255,0.9); box-shadow:
       <div class="start-modes">
         <div class="mode-card" id="mode-card-desktop">
           <b><svg><use href="#i-mouse"/></svg>电脑键鼠</b>
-          <span>WASD 移动 · 鼠标控制视角<br>左键攻击 · 右键拾取 / 放置 · E 背包</span>
+          <span>WASD 移动 · 鼠标控制视角<br>左键攻击 · 右键拾取 / 放置 · E 背包 · T 传送锚点</span>
         </div>
         <div class="mode-card" id="mode-card-mobile">
           <b><svg><use href="#i-touch"/></svg>手机触屏</b>
@@ -1002,7 +1002,7 @@ body.flying #crosshair::after { border-color: rgba(130,205,255,0.9); box-shadow:
       <div class="tut-row">
         <div class="tut-card tut-move">
           <h3><span class="tut-k">01</span>移动 · 视角</h3>
-          <p><b>电脑</b>：<span class="tut-key">W A S D</span> 走动，拖动鼠标看四周；<b>自动疾跑</b>，<span class="tut-key">空格</span> 跳跃（跳起约 1.25 格高，能跳上 1 格方块）。</p>
+          <p><b>电脑</b>：<span class="tut-key">W A S D</span> 走动，拖动鼠标看四周；<b>自动疾跑</b>，<span class="tut-key">空格</span> 跳跃（跳起约 1.25 格高，能跳上 1 格方块）。<b>按住</b>空格 / 手机「跳跃」不放，落地后会立刻接着跳（像《我的世界》一样连续跳），松开就停。</p>
           <p><b>手机</b>：左下摇杆移动，右侧滑动画面看四周；右下「跳跃」，<b>自动疾跑</b>。</p>
           <p><b>蹲下 / 向下飞</b>：电脑按住 <span class="tut-key">Shift</span>；手机点一下右下「蹲下」就一直蹲着（再点一次或按跳跃才站起）。蹲着<b>在方块边缘不会掉下去</b>。飞行时同一个键会变成「向下飞」，按住 <span class="tut-key">Shift</span> / 「向下飞」就能往下飞（手机松手就停）。</p>
           <p><b>飞行（普通模式）</b>：<b>双击空格</b>（手机连按两次跳跃键）飞起来；飞行时按住空格 / 跳跃上升，按住 Shift / 向下飞下降，再双击一次就自由落体落下去。PVP 模式不能飞。</p>
@@ -1019,7 +1019,7 @@ body.flying #crosshair::after { border-color: rgba(130,205,255,0.9); box-shadow:
         <div class="tut-card tut-items">
           <h3><span class="tut-k">03</span>背包 · 无限道具</h3>
           <p>开局就有<b>用不完的道具</b>：棒球棍、羽毛球拍、棒球、篮球、足球、羽毛球、<b>TNT</b>、<b>排球</b>，快捷栏/背包里数量显示 <span class="tut-inf">∞</span>，用掉也不会消失。</p>
-          <p><b>电脑</b>：<span class="tut-key">1–9</span> 切换快捷栏，<span class="tut-key">E</span> 开背包，点背包里的物品与快捷栏交换；<span class="tut-key">鼠标滚轮</span> 也可以切换快捷栏；选中<b>排球</b>后 <span class="tut-key">← →</span> 调排球直径，<span class="tut-key">↑ ↓</span> 仍然是前进/后退（其他道具时方向键都是走路）。</p>
+          <p><b>电脑</b>：<span class="tut-key">1–9</span> 切换快捷栏，<span class="tut-key">E</span> 开背包，<span class="tut-key">T</span> 打开 / 关闭「传送锚点」（和点左上角地点标签一样），点背包里的物品与快捷栏交换；<span class="tut-key">鼠标滚轮</span> 也可以切换快捷栏；选中<b>排球</b>后 <span class="tut-key">← →</span> 调排球直径，<span class="tut-key">↑ ↓</span> 仍然是前进/后退（其他道具时方向键都是走路）。</p>
           <p><b>手机</b>：点下方快捷栏切换，点「⋯」开背包。</p>
         </div>
         <div class="tut-card tut-attack">
@@ -1096,7 +1096,7 @@ body.flying #crosshair::after { border-color: rgba(130,205,255,0.9); box-shadow:
         <div class="tut-card tut-ui">
           <h3><span class="tut-k">12</span>手机端 · 自定义控件位置</h3>
           <p>点右上角的<b>「移动控件」</b>或设置里的<b>「移动控件」</b>会打开顶部调整面板：<b>先点选一个控件</b>（如摇杆、攻击键、快捷栏+背包按钮、天气按钮、地图按钮），再拖动它；顶部<b>控件大小</b>滑杆只调整选中的这个控件（不会所有一起放大），放大缩小时<b>控件中心留在原地</b>，不会从左上角往外长。点「完成」保存，设置里可以重置。</p>
-          <p><b>传送锚点与地图</b>：点左上角的<b>地点标签</b>会弹出「传送锚点」窗口（同样的形变弹出动画），条目按离你的距离从近到远排序并显示距离，滑动选择后点一下就能传送过去；右上角的<b>地图按钮</b>会弹出校园地图（原来右下角常驻的「校园导览」小地图已经去掉）。</p>
+          <p><b>传送锚点与地图</b>：点左上角的<b>地点标签</b>（电脑也可以按 <span class="tut-key">T</span>）会弹出「传送锚点」窗口（同样的形变弹出动画），条目按离你的距离从近到远排序并显示距离，滑动选择后点一下就能传送过去；右上角的<b>地图按钮</b>会弹出校园地图（原来右下角常驻的「校园导览」小地图已经去掉）。</p>
           <p>开始界面右上角有<b>设置</b>和<b>视觉</b>：不进入游戏也能改画质、不限帧、渲染区块、环境和操作方式；视觉里可以<b>强制横屏</b>（整块画面和控件一起旋转，摇杆/滑动视角的输入方向也会跟着转）和<b>全屏</b>。</p>
         </div>
       </div>
@@ -10629,6 +10629,16 @@ function bindInput() {
       return;
     }
     if (e.code === 'KeyQ' && !e.repeat) { if (GAME.pvp) tryDodge(); return; }
+    // 电脑：T 键打开 / 关闭「传送锚点」（左上角地点标签的快捷方式）
+    if (e.code === 'KeyT' && !e.repeat) {
+      if (document.querySelector('.modal.open')) {
+        if ($('#modal-tp') && $('#modal-tp').classList.contains('open')) closeModal('modal-tp');
+        return;
+      }
+      if (document.body.classList.contains('ui-edit')) return;
+      openTeleportModal($('#location-chip'));
+      return;
+    }
     if (document.querySelector('.modal.open')) return;
     if (document.body.classList.contains('ui-edit')) return;
     // 选中排球时：← → 调排球直径，↑ ↓ 仍然是前进 / 后退（其他道具时方向键都是走路）
@@ -10966,6 +10976,11 @@ function updatePlayerPhysics(dt, input) {
 
   // 蹲下：只有站在地面（非攀爬、非飞行）并按住蹲下键时生效，走得慢、镜头压低
   PLAYER.crouching = !!input.crouch && PLAYER.onGround && PLAYER.state === 'walk';
+  // 和《我的世界》一样：按住跳跃键（电脑空格 / 手机「跳跃」按钮）不松开时，一落地就自动再跳一次，
+  // 松开立刻停。方向键 / 摇杆照常控制落点，飞行、攀爬、PVP 击倒 / 结束状态不受影响。
+  if (PLAYER.onGround && PLAYER.state === 'walk' && (PLAYER.keys.Space || PLAYER.flyHoldUp) && !GAME.over && !PLAYER.paused) {
+    tryJump();
+  }
   // 水平速度（保留轻微惯性，结冰时更滑）
   const speed = PLAYER.crouching ? 2.15 : (input.sprint ? 6.1 : 3.65);
   const cy = Math.cos(PLAYER.yaw), sy = Math.sin(PLAYER.yaw);

@@ -390,6 +390,16 @@ function bindInput() {
       return;
     }
     if (e.code === 'KeyQ' && !e.repeat) { if (GAME.pvp) tryDodge(); return; }
+    // 电脑：T 键打开 / 关闭「传送锚点」（左上角地点标签的快捷方式）
+    if (e.code === 'KeyT' && !e.repeat) {
+      if (document.querySelector('.modal.open')) {
+        if ($('#modal-tp') && $('#modal-tp').classList.contains('open')) closeModal('modal-tp');
+        return;
+      }
+      if (document.body.classList.contains('ui-edit')) return;
+      openTeleportModal($('#location-chip'));
+      return;
+    }
     if (document.querySelector('.modal.open')) return;
     if (document.body.classList.contains('ui-edit')) return;
     // 选中排球时：← → 调排球直径，↑ ↓ 仍然是前进 / 后退（其他道具时方向键都是走路）
@@ -727,6 +737,11 @@ function updatePlayerPhysics(dt, input) {
 
   // 蹲下：只有站在地面（非攀爬、非飞行）并按住蹲下键时生效，走得慢、镜头压低
   PLAYER.crouching = !!input.crouch && PLAYER.onGround && PLAYER.state === 'walk';
+  // 和《我的世界》一样：按住跳跃键（电脑空格 / 手机「跳跃」按钮）不松开时，一落地就自动再跳一次，
+  // 松开立刻停。方向键 / 摇杆照常控制落点，飞行、攀爬、PVP 击倒 / 结束状态不受影响。
+  if (PLAYER.onGround && PLAYER.state === 'walk' && (PLAYER.keys.Space || PLAYER.flyHoldUp) && !GAME.over && !PLAYER.paused) {
+    tryJump();
+  }
   // 水平速度（保留轻微惯性，结冰时更滑）
   const speed = PLAYER.crouching ? 2.15 : (input.sprint ? 6.1 : 3.65);
   const cy = Math.cos(PLAYER.yaw), sy = Math.sin(PLAYER.yaw);
