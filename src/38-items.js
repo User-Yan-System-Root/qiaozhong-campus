@@ -1101,8 +1101,7 @@ function doAttack() {
       result.ball = ball.kind; result.type = result.type === 'hit' ? 'hit+ball' : 'ball';
       playHitSound('throw');
     } else if (result.type !== 'hit' && sel.kind === 'bat') {
-      // 只修羽毛球拍：只有拿着「棒球棍」攻击、背包里有球时，才会像击球一样把球打出去；
-      // 拿着「羽毛球拍」攻击不应该凭空扔出棒球（之前球拍也走这段逻辑，会突然扔出棒球）
+      // 手持「棒球棍」攻击、背包里有球时，像击球一样把球打出去（不变的原有逻辑）
       const ballKind = ['baseball', 'basketball', 'soccer', 'shuttle', 'volleyball'].find(k => invHasKind(k));
       if (ballKind) {
         const bdef = ITEM_DEFS[ballKind];
@@ -1115,6 +1114,14 @@ function doAttack() {
         result.ball = ballKind; result.type = 'ball'; result.batHit = true;
         playHitSound('throw');
       }
+    } else if (result.type !== 'hit' && sel.kind === 'racket') {
+      // 手持「羽毛球拍」攻击：像用球拍击球一样打出一只「羽毛球」（不再凭空扔棒球，也不会什么都不发生）
+      const sdef = ITEM_DEFS.shuttle;
+      const speed = sdef.speed * 1.45;
+      const origin = new THREE.Vector3(o.x + d.x * 0.7, o.y + d.y * 0.7 - 0.1, o.z + d.z * 0.7);
+      spawnProjectile('shuttle', origin, { x: d.x * speed, y: d.y * speed + 2.8, z: d.z * speed });
+      result.ball = 'shuttle'; result.type = 'ball'; result.batHit = true;
+      playHitSound('throw');
     }
   }
   ITEM_WORLD.cd = now + (holdFiring ? 0.1 : (def && def.weapon ? 0.5 : 0.3));
@@ -1691,10 +1698,32 @@ function restartGame(opts = {}) {
 }
 
 /* ------------------------------ 每帧更新 ------------------------------ */
+/** 生命恢复药水：按真实时间结算，严格每秒 5 颗星。
+    之前有两个漏洞：① 单帧结算被 clamp 到最多 0.25s，帧间隔比 0.25s 长时（卡顿 / 低帧率）多出来的时间被丢掉，
+    实际速度就达不到 5/s；② 打开背包等弹窗时 updateItems 提前 return，恢复直接停住。
+    现在每次结算都用真实经过时间（只截到药水结束时刻），不受帧率与弹窗影响。 */
+function updatePotionRegen() {
+  const now = performance.now() / 1000;
+  if (PLAYER.regenLast === undefined) { PLAYER.regenLast = now; return; }
+  const elapsed = now - PLAYER.regenLast;
+  PLAYER.regenLast = now;
+  if (!GAME.pvp || GAME.over || !PLAYER.started) return;
+  if (!(PLAYER.regenUntil > 0) || elapsed <= 0) return;
+  const start = now - elapsed;
+  const end = Math.min(now, PLAYER.regenUntil);
+  const active = end - start;
+  if (active <= 0) return;
+  if (PLAYER.hearts < 100) {
+    PLAYER.hearts = Math.min(100, PLAYER.hearts + 5 * active);
+    if (typeof updatePvpHud === 'function') updatePvpHud();
+  }
+}
 function updateItems(dt, t) {
   if (!PLAYER.started) return;
   if (typeof updateZoneVisibility === 'function') updateZoneVisibility();
   if (typeof updateRenderDistanceVisibility === 'function') updateRenderDistanceVisibility();
+  // 生命恢复药水按真实时间累计（见 updatePotionRegen）：无论帧率高低、有没有打开弹窗，都严格每秒 5 颗星
+  updatePotionRegen();
   // 打开背包 / 弹窗或失败界面时暂停物品、投掷物与追捕（避免看背包时被抓）
   if (inAnyModal()) { const hand = ITEM_WORLD.hand; if (hand) hand.visible = false; if (ITEM_WORLD.breakBlock) resetBlockBreak(); if (ITEM_WORLD.holdPlace) stopHoldPlace(); return; }
   // 长按连发：按住攻击键 1 秒后持续攻击 / 投掷
@@ -1709,23 +1738,13 @@ function updateItems(dt, t) {
     const nowD = performance.now() / 1000;
     if (nowD >= ITEM_WORLD.drink.until) {
       const k = ITEM_WORLD.drink.kind;
-      if (k === 'potion_regen') { PLAYER.regenUntil = nowD + 240; if (typeof showToast === 'function') showToast('生命恢复药水：每秒恢复 5 颗星，持续 4 分钟', 'ok'); }
+      if (k === 'potion_regen') { PLAYER.regenUntil = nowD + 240; PLAYER.regenLast = nowD; if (typeof showToast === 'function') showToast('生命恢复药水：每秒恢复 5 颗星，持续 4 分钟', 'ok'); }
       else { PLAYER.extraHearts = Math.min(100, (PLAYER.extraHearts || 0) + 25); if (typeof showToast === 'function') showToast('生命增加药水：额外 +25 颗星', 'ok'); }
       ITEM_WORLD.drink = null;
       if (typeof updatePvpHud === 'function') updatePvpHud();
     }
   }
   if (GAME.pvp) {
-    const nowP = performance.now() / 1000;
-    // 生命恢复按真实时间计算：每 1 秒恢复 5 颗星。不用帧间隔 dt（低帧率时 dt 被限制在 0.075s，
-    // 会导致每秒只回 2~4 颗星，看起来远远没有 5 颗星每秒）；单帧最多结算 0.25s，避免卡顿后一次跳太多
-    if (PLAYER.regenLast === undefined) PLAYER.regenLast = nowP;
-    const regenDt = clamp(nowP - PLAYER.regenLast, 0, 0.25);
-    PLAYER.regenLast = nowP;
-    if (PLAYER.regenUntil > nowP && PLAYER.hearts < 100) {
-      PLAYER.hearts = Math.min(100, PLAYER.hearts + 5 * regenDt);
-      if (typeof updatePvpHud === 'function') updatePvpHud();
-    }
     if (typeof updatePvpFighters === 'function') updatePvpFighters(dt);
     if (typeof updateCreatureKnock === 'function') updateCreatureKnock(dt);
     if (typeof updatePvpHud === 'function') updatePvpHud();

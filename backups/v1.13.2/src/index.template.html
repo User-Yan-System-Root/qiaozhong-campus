@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, maximum-scale=1">
+<meta name="theme-color" content="#0b1512">
+<meta name="description" content="深圳市南山外国语学校（集团）华侨城中学 · 第一人称实时三维校园漫游">
+<title>侨中 · 云端漫游 | 华侨城中学实时校园</title>
+<style>
+{{CSS}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-emblem" viewBox="0 0 96 96">
+      <defs>
+        <linearGradient id="emb-g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#3f9466"/><stop offset="0.55" stop-color="#1f6a49"/><stop offset="1" stop-color="#124b35"/>
+        </linearGradient>
+        <linearGradient id="emb-gold" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#ffe8b2"/><stop offset="1" stop-color="#c99a52"/>
+        </linearGradient>
+      </defs>
+      <circle cx="48" cy="48" r="45" fill="url(#emb-g)" stroke="url(#emb-gold)" stroke-width="2.2"/>
+      <circle cx="48" cy="48" r="39.5" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1"/>
+      <path d="M48 25c-7.5-6.2-16.8-6.5-24-3.4 3.6 2.2 6.7 5.4 8.6 9.3 5.3-1.1 10.8.2 15.4 3.4 4.6-3.2 10.1-4.5 15.4-3.4 1.9-3.9 5-7.1 8.6-9.3-7.2-3.1-16.5-2.8-24 3.4Z" fill="#f6f3e6"/>
+      <path d="M48 36c-7.4-5.3-16.4-5.6-23.6-2.8 3.4 2 6.4 4.9 8.3 8.5 5.2-1.1 10.6-.1 15.3 2.9 4.7-3 10.1-4 15.3-2.9 1.9-3.6 4.9-6.5 8.3-8.5C64.4 30.4 55.4 30.7 48 36Z" fill="#f6f3e6" opacity=".93"/>
+      <path d="M46.7 44h2.6v23.5c0 2.6-1.3 4.3-3.6 5.4l-2.7-1.7c1.8-.7 2.8-1.8 2.8-3.7V44Z" fill="#e7d2a4"/>
+      <path d="M28 65.5c7.5-3.8 14.3-2.8 20 1.4 5.7-4.2 12.5-5.2 20-1.4v5.2c-7.5-3.2-14.2-2.2-20 1.9-5.8-4.1-12.5-5.1-20-1.9v-5.2Z" fill="#f6f3e6"/>
+      <path d="M29.5 72.7c7-2.9 13.2-2 18.5 1.6 5.3-3.6 11.5-4.5 18.5-1.6" fill="none" stroke="url(#emb-gold)" stroke-width="1.5" stroke-linecap="round"/>
+    </symbol>
+
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.6v2.3M12 19.1v2.3M2.6 12h2.3M19.1 12h2.3M5.35 5.35l1.63 1.63M17.02 17.02l1.63 1.63M18.65 5.35l-1.63 1.63M6.98 17.02l-1.63 1.63" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-rain" viewBox="0 0 24 24"><path d="M7 15.2h10.2a3.8 3.8 0 0 0 .2-7.6 5.7 5.7 0 0 0-11-1.4A4.6 4.6 0 0 0 7 15.2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.2 18.2l-.9 2.1M12.3 18.2l-.9 2.1M16.4 18.2l-.9 2.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 2.8v18.4M3.9 7.3l16.2 9.4M20.1 7.3 3.9 16.7M12 6.3 9.8 4.4M12 6.3l2.2-1.9M12 17.7l-2.2 1.9M12 17.7l2.2 1.9M6.7 9.3l-2.8-.5M6.7 14.7l-2.8.5M17.3 9.3l2.8-.5M17.3 14.7l2.8.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-hail" viewBox="0 0 24 24"><path d="M7 12.5h10.2a3.5 3.5 0 0 0 .2-7 5.3 5.3 0 0 0-10.2-1.3A4.3 4.3 0 0 0 7 12.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="8" cy="17.1" r="1.45" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12.3" cy="19.4" r="1.45" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="16.5" cy="17.1" r="1.45" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+    <symbol id="i-freezing" viewBox="0 0 24 24"><path d="M7 12.5h10.2a3.5 3.5 0 0 0 .2-7 5.3 5.3 0 0 0-10.2-1.3A4.3 4.3 0 0 0 7 12.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 15.2l1.7 4.6M12 15.2l0 5M16 15.2l-1.7 4.6M6.5 18.1l2.6-.8M17.5 18.1l-2.6-.8M9.8 16.4l1.7 1.2M14.2 16.4l-1.7 1.2" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></symbol>
+    <symbol id="i-spring" viewBox="0 0 24 24"><path d="M12 21v-9.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M12 12.5c-5.3.2-8.2-2.8-8.6-7.1 4.6-.1 8.2 2.1 8.6 7.1ZM12 10.4c4.2.2 6.8-2 7.4-5.6-3.8-.3-6.7 1.3-7.4 5.6ZM12 16.5c3.2.1 5.3-1.2 6.2-3.8-3.1-.4-5.4.7-6.2 3.8Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+    <symbol id="i-summer" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-autumn" viewBox="0 0 24 24"><path d="M5 19c1.7-6.3 6.4-11.1 13.8-13.4.5 6.9-2.9 12.7-10.2 14.2M5 19l7.2-7.2M5 19c2.1-2.4 4.6-4.4 7.4-5.9" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-winter" viewBox="0 0 24 24"><path d="M12 2.8v18.4M3.9 7.3l16.2 9.4M20.1 7.3 3.9 16.7M9.8 4.4 12 6.3l2.2-1.9M9.8 19.6 12 17.7l2.2 1.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8.2" cy="10" r="1.7" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="m4.6 17 4.6-4.3 3.2 3 2.5-2.2 4.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.9 2.1c-.9.6-1.5 1.1-1.5 2.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="17" r="1" fill="currentColor"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M4 12h3M11 12h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="15" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-fullscreen" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5M8.4 12H20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6L19 12 8 5.2Z" fill="currentColor"/></symbol>
+    <symbol id="i-mouse" viewBox="0 0 24 24"><rect x="6.5" y="3" width="11" height="18" rx="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-touch" viewBox="0 0 24 24"><path d="M9 11.5V5.3a1.8 1.8 0 0 1 3.6 0v5.1l4.4 1.3c1 .3 1.7 1.2 1.7 2.3v3.2a4 4 0 0 1-4 4h-3.1a4 4 0 0 1-3.1-1.5L5.2 15a1.7 1.7 0 0 1 2.4-2.4L9 14" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s6.5-5.3 6.5-11A6.5 6.5 0 0 0 5.5 10c0 5.7 6.5 11 6.5 11Z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="10" r="2.3" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-walk" viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="1.8" fill="currentColor"/><path d="m10.3 9.2 3-.8 2.3 4.2 2.8 1.2M10.3 9.2 8.6 14l3 2.1-.7 4.6M11.6 16.1l3.4 2 .8 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-climb" viewBox="0 0 24 24"><path d="M5 20V4M19 20V4M5 8h4M5 13h6M5 18h4M19 8h-4M19 13h-6M19 18h-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="m10.5 11 1.7-1.7L14 11M10.5 15.5 12.2 14l1.8 1.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-screenshot" viewBox="0 0 24 24"><path d="M4 8.5V5h3.5M20 8.5V5h-3.5M4 15.5V19h3.5M20 15.5V19h-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4v-5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M15.2 8.8a4.5 4.5 0 0 1 0 6.4M17.8 6.2a8 8 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2.6l2.2 6.2 6.2 2.2-6.2 2.2L12 19.4l-2.2-6.2L3.6 11l6.2-2.2L12 2.6Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M19 2.8v3.4M17.3 4.5h3.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4.8 8.5A8.2 8.2 0 1 1 4 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4.8 4.5v4.2H9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-attack" viewBox="0 0 24 24"><path d="M4.5 19.5 15 9M13.5 4.2l6.3 6.3M9.4 10.2l4.4 4.4M4.8 19.2l-1 1M15.4 3.4l1.2-1.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="m13.2 5 5.8 5.8-2.2 2.2-5.8-5.8L13.2 5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-pickup" viewBox="0 0 24 24"><path d="M9 11.5V5.3a1.8 1.8 0 0 1 3.6 0v5.1l4.4 1.3c1 .3 1.7 1.2 1.7 2.3v3.2a4 4 0 0 1-4 4h-3.1a4 4 0 0 1-3.1-1.5L5.2 15a1.7 1.7 0 0 1 2.4-2.4L9 14" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.5 3.5v5M16 6h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-place" viewBox="0 0 24 24"><path d="M12 3.5v9M8.5 9l3.5 3.5L15.5 9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 14.5v3.2A2.3 2.3 0 0 0 7.3 20h9.4a2.3 2.3 0 0 0 2.3-2.3v-3.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24"><rect x="4" y="7.2" width="16" height="12.3" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 7.2V5.6A1.6 1.6 0 0 1 10.6 4h2.8A1.6 1.6 0 0 1 15 5.6v1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 11.4h6M9 15.2h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="19" cy="12" r="1.7" fill="currentColor"/></symbol>
+    <symbol id="i-bat" viewBox="0 0 24 24"><path d="M3.6 20.4 5.8 18l1.6 1.6-2.2 2.4-1.6-1.6ZM7.4 17.6l8.2-11.2 1.6 1.6L9 19.2l-1.6-1.6Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="m15.6 6.4 2.6-3.1 2.2 2.2-2.9 2.7-1.9-1.8Z" fill="currentColor"/><path d="M8.2 16.2 10 18" stroke="currentColor" stroke-width="1.4"/></symbol>
+    <symbol id="i-racket" viewBox="0 0 24 24"><ellipse cx="14.6" cy="8.2" rx="5.2" ry="6.4" transform="rotate(38 14.6 8.2)" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.3 12.4 4.6 19M3.4 20.4l1.4-1.4M10.8 9.4l7 3.2M11.6 6.8l6.2 5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+    <symbol id="i-baseball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6.8 5.6c2.8 2.4 3 10.4 0 12.8M17.2 5.6c-2.8 2.4-3 10.4 0 12.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M7.6 7.6l1.3.5M7.3 9.9l1.4.3M7.3 12.4l1.4-.1M7.7 14.8l1.3-.4M16.4 7.6l-1.3.5M16.7 9.9l-1.4.3M16.7 12.4l-1.4-.1M16.3 14.8l-1.3-.4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-basketball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.4 12h17.2M12 3.4v17.2M5.8 6.2c3.4 3.1 9 3.1 12.4 0M5.8 17.8c3.4-3.1 9-3.1 12.4 0" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+    <symbol id="i-soccer" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 6.6 15.2 9l-1.2 3.8h-4L8.8 9 12 6.6ZM4.2 10.6l2.9-.4M19.8 10.6l-2.9-.4M8.2 18.2l1.8-2.6M15.8 18.2l-1.8-2.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+    <symbol id="i-tnt" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4 9.4h16M4 14.6h16" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9 8.2h6M9 11.4h6M9 16.2h6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M12 5V3.2M12 3.2l2.2-1.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-shuttle" viewBox="0 0 24 24"><path d="M9 4.4 15 4.4 13.2 14.4 10.8 14.4 9 4.4Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10.4 8.2h3.2M10.1 11.2h3.8M12 14.6v2.2" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="12" cy="18.6" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-volleyball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.4c-3.4 3.3-4.1 8.5-1.7 12.4M12 3.4c3.4 3.3 4.1 8.5 1.7 12.4M3.8 10.2c4.3 1.9 9 1.9 13.3 0M5.7 17.6c3.2-2.3 7.1-2.9 10.8-1.7" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></symbol>
+    <symbol id="i-planks" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 9.5h16M4 14.5h16M9 5v4.5M15 9.5V14.5M9 14.5V19M16 14.5V19" fill="none" stroke="currentColor" stroke-width="1.35"/></symbol>
+    <symbol id="i-wool" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 9.2c1.3-1.4 2.8-1.4 4 0M12.8 9.2c1.3-1.4 2.8-1.4 4 0M7 14.8c1.3-1.4 2.8-1.4 4 0M12.8 14.8c1.3-1.4 2.8-1.4 4 0" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+    <symbol id="i-potion-heal" viewBox="0 0 24 24"><path d="M10 3.5h4M11 3.5v4.2L6.2 16a3 3 0 0 0 2.6 4.4h6.4a3 3 0 0 0 2.6-4.4L13 7.7V3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.2 14.6h7.6" stroke="currentColor" stroke-width="1.4"/><path d="M12 16.4v3.6M10.2 18.2h3.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+    <symbol id="i-potion-plus" viewBox="0 0 24 24"><path d="M10 3.5h4M11 3.5v4.2L6.2 16a3 3 0 0 0 2.6 4.4h6.4a3 3 0 0 0 2.6-4.4L13 7.7V3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.2 14.6h7.6" stroke="currentColor" stroke-width="1.4"/><path d="M12 13v4M10 15h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-view" viewBox="0 0 24 24"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.1" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-swords" viewBox="0 0 24 24"><path d="M4 4l5.5 1.4 7.4 7.4-1.4 1.4L8 6.8 4 5.9V4ZM20 4l-5.5 1.4-2.1 2.1 1.4 1.4L16 6.8 20 5.9V4ZM5.2 18.8l3.4-3.4 1.4 1.4-3.4 3.4-1.4-1.4ZM15.4 15.4l3.4 3.4-1.4 1.4-3.4-3.4 1.4-1.4Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M7.6 15.4l-2.6 2.6M16.4 15.4l2.6 2.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-layout" viewBox="0 0 24 24"><rect x="3.5" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="13.5" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="3.5" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M17 13v7M13.5 16.5h7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M3.5 6.2 9 4l6 2.2L20.5 4v13.8L15 20l-6-2.2L3.5 20V6.2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 4v13.8M15 6.2V20" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+    <symbol id="i-crouch" viewBox="0 0 24 24"><path d="M12 4v11M7.6 10.8 12 15.2l4.4-4.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 19.4h14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-dodge" viewBox="0 0 24 24"><path d="M13.4 4.2a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6ZM11 8.6l3.2 1.4 2.6 3.6M11 8.6 8.2 12l-3.2 1.4M11 11.4l-1.2 4.6-2.6 2.6M12.4 15.6l3.2 2.6M4 6.2h3.2M2.8 15.8H6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<div id="app">
+ <div id="stage">
+  <div id="scene-wrap">
+    <canvas id="scene" tabindex="0" aria-label="华侨城中学三维校园场景"></canvas>
+  </div>
+
+  <!-- 载入画面 -->
+  <div id="loader" role="status" aria-live="polite">
+    <div class="loader-inner">
+      <svg class="loader-emblem"><use href="#i-emblem"/></svg>
+      <div class="loader-kicker">SHENZHEN · NANSHAN · OCT</div>
+      <h1 class="loader-title">深圳市南山外国语学校（集团）华侨城中学</h1>
+      <div class="loader-sub">实时三维校园漫游</div>
+      <div class="loader-bar"><i id="loader-progress"></i></div>
+      <div class="loader-status" id="loader-status">正在唤醒校园…</div>
+      <div class="loader-credit">程序化生成的虚构三维校园 · 游戏化艺术创作</div>
+    </div>
+  </div>
+
+  <!-- 开场 -->
+  <section id="start" class="hidden" aria-label="开始漫游">
+    <div class="start-corner">
+      <button class="icon-btn interactive" id="btn-start-view" type="button" aria-label="视觉" title="视觉"><svg><use href="#i-view"/></svg></button>
+      <button class="icon-btn interactive" id="btn-start-settings" type="button" aria-label="设置" title="设置"><svg><use href="#i-settings"/></svg></button>
+    </div>
+    <div class="start-side">
+      <div class="start-top">
+        <svg><use href="#i-emblem"/></svg>
+        <span>侨中 · 云端漫游</span>
+        <i class="dot"></i>
+        <span id="start-mode-label">正在识别设备</span>
+      </div>
+      <div class="start-eyebrow">A REAL-TIME CAMPUS WALK</div>
+      <h1 class="start-title">侨中<span style="color:var(--gold)">·</span>云端漫游<small>华侨城中学 · 第一人称实时校园</small></h1>
+      <p class="start-lead">走进坐落于燕晗山麓的校园：穿过<b>圆形花坛与林荫广场</b>，推开教室的门，在走廊听一节正在进行的课；沿着白墙攀上屋顶天文台，或到<b>艺术馆</b>旁听一场教职工大会、从教学楼西端楼梯走下<b>地下体育馆</b>。捡起球棒与球，试试把它们扔出去——只是别翻出护栏——<b>王警卫</b>才会追上来；沿护栏走一小段路还能到校外的<b>400 米操场</b>。</p>
+      <div class="start-modes">
+        <div class="mode-card" id="mode-card-desktop">
+          <b><svg><use href="#i-mouse"/></svg>电脑键鼠</b>
+          <span>WASD 移动 · 鼠标控制视角<br>左键攻击 · 右键拾取 / 放置 · E 背包</span>
+        </div>
+        <div class="mode-card" id="mode-card-mobile">
+          <b><svg><use href="#i-touch"/></svg>手机触屏</b>
+          <span>左侧摇杆移动 · 右侧滑动视角<br>右下 攻击 / 拾取 / 放置 · 点快捷栏换物品</span>
+        </div>
+      </div>
+      <div class="start-actions">
+        <button class="btn-primary" id="btn-enter" type="button"><svg><use href="#i-play"/></svg>进入校园</button>
+        <button class="btn-ghost" id="btn-pvp" type="button"><svg><use href="#i-swords"/></svg>PVP 模式</button>
+        <button class="btn-ghost" id="btn-start-help" type="button"><svg><use href="#i-help"/></svg>使用教程</button>
+      </div>
+      <div class="start-meta">
+        <span><i></i>可进入教室、图书馆、艺术馆与地下体育馆</span>
+        <span><i></i>晴 / 雨 / 雪 / 冰雹 / 冻雨</span>
+        <span><i></i>春夏秋冬 · 万物可攀 · 物品与追捕</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- HUD -->
+  <div id="hud" aria-hidden="true">
+    <button class="hud-back interactive" id="btn-back-start" type="button" aria-label="返回主界面" title="返回主界面"><svg><use href="#i-back"/></svg><span>返回</span></button>
+    <div class="layout-editor" id="layout-editor" aria-hidden="true">
+      <div class="layout-panel">
+        <div class="layout-head"><b>移动控件</b><span>先点选一个控件，再拖动；滑杆只调整选中的控件</span><span class="layout-selected">已选：<b id="layout-selected">未选择</b></span></div>
+        <div class="layout-size"><span>控件大小</span><input id="layout-scale" type="range" min="60" max="160" step="5" value="100" aria-label="选中控件大小" disabled><output id="layout-scale-out">100%</output></div>
+        <div class="layout-actions"><button type="button" class="btn-small" id="layout-reset">重置位置和大小</button><button type="button" class="btn-small gold" id="layout-done">完成</button></div>
+      </div>
+    </div>
+    <div class="hud-top-actions">
+      <button class="icon-btn interactive" id="btn-map" type="button" aria-label="校园地图" title="校园地图"><svg><use href="#i-map"/></svg></button>
+      <button class="icon-btn weather-trigger interactive" id="btn-env" type="button" aria-label="天气与季节"><svg id="env-icon"><use href="#i-sun"/></svg><span id="env-label">晴天 · 夏</span></button>
+      <button class="icon-btn interactive" id="btn-help" type="button" aria-label="使用教程" title="使用教程"><svg><use href="#i-help"/></svg></button>
+      <button class="icon-btn interactive" id="btn-settings" type="button" aria-label="设置" title="设置"><svg><use href="#i-settings"/></svg></button>
+      <button class="icon-btn interactive" id="btn-fullscreen" type="button" aria-label="全屏" title="全屏"><svg><use href="#i-fullscreen"/></svg></button>
+      <button class="icon-btn interactive" id="btn-uiedit" type="button" aria-label="移动控件" title="移动控件"><svg><use href="#i-layout"/></svg></button>
+    </div>
+
+    <button class="location-chip interactive" id="location-chip" type="button" aria-label="打开传送锚点" title="传送锚点">
+      <span class="loc-main"><svg><use href="#i-pin"/></svg><span id="loc-name">校门 · 迎宾广场</span><i class="loc-tp">传送</i><svg class="loc-chev" aria-hidden="true"><use href="#i-back"/></svg></span>
+      <span class="loc-sub" id="loc-sub">侨城东街 4 号 · 深圳南山</span>
+    </button>
+
+    <div class="crosshair" id="crosshair"></div>
+    <div class="interact-hint" id="interact-hint"></div>
+    <div class="center-hint" id="center-hint"></div>
+
+    <div class="tool-cluster" id="tool-cluster">
+      <button class="tool-btn attack interactive" id="btn-attack" type="button" aria-label="攻击"><svg><use href="#i-attack"/></svg><span>攻击</span><i>左键</i></button>
+      <button class="tool-btn pickup interactive" id="btn-pickup" type="button" aria-label="拾取"><svg><use href="#i-pickup"/></svg><span>拾取</span><i>右键</i></button>
+      <button class="tool-btn place interactive" id="btn-place" type="button" aria-label="放置"><svg><use href="#i-place"/></svg><span>放置</span><i>右键</i></button>
+      <button class="tool-btn dodge interactive" id="btn-dodge" type="button" aria-label="闪身步"><svg><use href="#i-dodge"/></svg><span>闪身步</span><i>Q</i></button>
+    </div>
+
+    <div class="hotbar-wrap interactive" id="hotbar">
+      <div class="hotbar-name" id="hotbar-name">空手</div>
+      <div class="hotbar-row">
+        <div class="hotbar-slots" id="hotbar-slots"></div>
+        <button class="hotbar-bag" id="btn-bag" type="button" aria-label="打开背包" title="背包"><svg><use href="#i-dots"/></svg><span>背包</span><i>E</i></button>
+      </div>
+    </div>
+
+    <div class="volley-panel" id="volley-panel" aria-hidden="true">
+      <div class="volley-head"><span>排球直径</span><output id="volley-output">21 cm</output></div>
+      <input id="volley-range" type="range" min="2" max="172" step="1" value="21" aria-label="排球直径">
+      <div class="volley-ticks"><span>2cm（比羽毛球1/4还小）</span><span>172cm（人的身高）</span></div>
+    </div>
+
+    <div class="key-hints" id="key-hints">
+      <div class="row normal-tip"><span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span><span>移动</span><span class="sep">/</span><span class="kbd">鼠标</span><span>视角</span></div>
+      <div class="row normal-tip"><span class="kbd">自动疾跑</span><span class="sep">/</span><span class="kbd">空格</span><span>跳跃</span><span class="sep">/</span><span class="kbd">Shift</span><span>蹲下 / 飞行下降</span><span class="sep">/</span><span class="kbd">H</span><span>隐藏界面</span></div>
+      <div class="row normal-tip tip"><span>面向可攀爬的墙面继续前进，就会自动开始攀爬</span></div>
+      <div class="row climb-tip"><span class="kbd">W</span><span class="kbd">S</span><span>上下</span><span class="sep">/</span><span class="kbd">A</span><span class="kbd">D</span><span>横移</span><span class="sep">/</span><span class="kbd">空格</span><span>松手跳下</span></div>
+    </div>
+
+    <div class="env-dock interactive collapsed" id="env-dock" aria-label="季节与天气">
+      <div class="env-row">
+        <span class="env-label">季节</span>
+        <div class="env-options" id="season-options">
+          <button class="env-btn" data-season="spring" type="button"><svg><use href="#i-spring"/></svg>春</button>
+          <button class="env-btn" data-season="summer" type="button"><svg><use href="#i-summer"/></svg>夏</button>
+          <button class="env-btn" data-season="autumn" type="button"><svg><use href="#i-autumn"/></svg>秋</button>
+          <button class="env-btn" data-season="winter" type="button"><svg><use href="#i-winter"/></svg>冬</button>
+        </div>
+      </div>
+      <div class="env-row">
+        <span class="env-label">天气</span>
+        <div class="env-options" id="weather-options">
+          <button class="env-btn" data-weather="sunny" type="button"><svg><use href="#i-sun"/></svg>晴天</button>
+          <button class="env-btn" data-weather="rain" type="button"><svg><use href="#i-rain"/></svg>下雨</button>
+          <button class="env-btn" data-weather="snow" type="button"><svg><use href="#i-snow"/></svg>下雪</button>
+          <button class="env-btn" data-weather="hail" type="button"><svg><use href="#i-hail"/></svg>冰雹</button>
+          <button class="env-btn" data-weather="freezing" type="button"><svg><use href="#i-freezing"/></svg>冻雨</button>
+        </div>
+      </div>
+      <div class="env-extra"><span><i class="live-dot"></i><b id="env-state-text">阳光正好，适合在校园里走走</b></span></div>
+    </div>
+  </div>
+
+  <!-- 触屏控制 -->
+  <div id="touch-controls" aria-hidden="true">
+    <div class="joystick-zone">
+      <div class="joystick-base" id="joystick-base"><div class="joystick-knob" id="joystick-knob"></div></div>
+      <div class="joystick-label">移动</div>
+    </div>
+    <div class="action-cluster">
+      <button class="action-btn crouch interactive" id="btn-crouch" type="button" aria-label="蹲下，飞行时向下飞"><svg><use href="#i-crouch"/></svg><span class="normal-label">蹲下</span><span class="fly-label">向下飞</span></button>
+      <button class="action-btn jump interactive" id="btn-jump" type="button" aria-label="跳跃或松手"><svg><use href="#i-climb"/></svg><span class="normal-label">跳跃</span><span class="climb-label">松手</span></button>
+    </div>
+  </div>
+
+  <div class="guard-hud" id="guard-hud" aria-hidden="true"><span class="gh-label">警卫追击</span><div class="guard-pips" id="guard-pips"></div><b id="guard-hit-count">0/10</b></div>
+  <div class="pvp-hud" id="pvp-hud" aria-hidden="true">
+    <span class="pvp-label">生命</span>
+    <div class="pvp-bar"><i id="pvp-fill"></i></div>
+    <b id="pvp-num">100/100</b>
+    <em id="pvp-extra"></em>
+    <i id="pvp-regen">+5/s</i>
+  </div>
+  <!--GIRLONLY-->
+  <div class="girl-speech" id="girl-speech" aria-live="polite"><b>螺舔脚</b><span id="girl-speech-text"></span></div>
+  <!--/GIRLONLY-->
+  <div id="hurt-flash" aria-hidden="true"></div>
+
+  <button id="photo-exit" type="button"><svg width="14" height="14"><use href="#i-close"/></svg>退出拍照模式 <span style="opacity:.55">H</span></button>
+
+  <div id="toast-wrap" aria-live="polite"></div>
+
+  <div id="resume-hint"><div class="box" id="resume-box"><b>点击画面，继续漫游</b><span>鼠标将被锁定用于控制视角 · 按 Esc 可随时释放</span></div></div>
+
+  <!-- 使用教程 -->
+  <div class="modal" id="modal-help" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="modal-card tutorial-card">
+      <button class="modal-close" data-close="modal-help" type="button" aria-label="关闭"><svg><use href="#i-close"/></svg></button>
+      <div class="modal-eyebrow">TUTORIAL · 一分钟上手</div>
+      <h2 class="modal-title" id="help-title">使用教程</h2>
+      <p class="modal-sub">第一次玩？按下面的颜色区块看一遍就会了。开始后右上角「?」也能再打开。</p>
+
+      <div class="tut-row">
+        <div class="tut-card tut-move">
+          <h3><span class="tut-k">01</span>移动 · 视角</h3>
+          <p><b>电脑</b>：<span class="tut-key">W A S D</span> 走动，拖动鼠标看四周；<b>自动疾跑</b>，<span class="tut-key">空格</span> 跳跃（跳起约 1.25 格高，能跳上 1 格方块）。</p>
+          <p><b>手机</b>：左下摇杆移动，右侧滑动画面看四周；右下「跳跃」，<b>自动疾跑</b>。</p>
+          <p><b>蹲下 / 向下飞</b>：电脑按住 <span class="tut-key">Shift</span>；手机点一下右下「蹲下」就一直蹲着（再点一次或按跳跃才站起）。蹲着<b>在方块边缘不会掉下去</b>。飞行时同一个键会变成「向下飞」，按住 <span class="tut-key">Shift</span> / 「向下飞」就能往下飞（手机松手就停）。</p>
+          <p><b>飞行（普通模式）</b>：<b>双击空格</b>（手机连按两次跳跃键）飞起来；飞行时按住空格 / 跳跃上升，按住 Shift / 向下飞下降，再双击一次就自由落体落下去。PVP 模式不能飞。</p>
+        </div>
+        <div class="tut-card tut-climb">
+          <h3><span class="tut-k">02</span>攀爬</h3>
+          <p>校园里<b>所有东西都能爬</b>：墙、校门、围栏、围网、家具……面向它一直走就会自动贴上去。</p>
+          <p><span class="tut-key">W / S</span> 上下，<span class="tut-key">A / D</span> 横移，<span class="tut-key">空格</span> 松手跳下；没有体力条，可以一直爬到顶。</p>
+          <p>攀爬时<b>视角可以 360° 自由旋转</b>（上下左右都能看），不会再被锁在墙面方向。</p>
+        </div>
+      </div>
+
+      <div class="tut-row">
+        <div class="tut-card tut-items">
+          <h3><span class="tut-k">03</span>背包 · 无限道具</h3>
+          <p>开局就有<b>用不完的道具</b>：棒球棍、羽毛球拍、棒球、篮球、足球、羽毛球、<b>TNT</b>、<b>排球</b>，快捷栏/背包里数量显示 <span class="tut-inf">∞</span>，用掉也不会消失。</p>
+          <p><b>电脑</b>：<span class="tut-key">1–9</span> 切换快捷栏，<span class="tut-key">E</span> 开背包，点背包里的物品与快捷栏交换；<span class="tut-key">鼠标滚轮</span> 也可以切换快捷栏；选中<b>排球</b>后 <span class="tut-key">← →</span> 调排球直径，<span class="tut-key">↑ ↓</span> 仍然是前进/后退（其他道具时方向键都是走路）。</p>
+          <p><b>手机</b>：点下方快捷栏切换，点「⋯」开背包。</p>
+        </div>
+        <div class="tut-card tut-attack">
+          <h3><span class="tut-k">04</span>攻击 · 拾取 · 放置</h3>
+          <p><b>电脑</b>：<span class="tut-key">左键</span> 攻击 / 扔出，<span class="tut-key">右键</span> 对准物品拾取，手里有东西时则放到准星处。</p>
+          <p><b>手机</b>：右下「攻击」「拾取」「放置」三个按钮。</p>
+          <p><b>方块（橡木木板 / 白色羊毛，像我的世界一样）</b>：<span class="tut-key">右键</span>（手机点「放置」）对准任何一格的表面，就会贴在准星所指的那个面旁边放下一个 1m 方块（最远约 4.5 格）；<b>按住</b>右键 / 「放置」可以连续放。放置唯一的限制是方块不能和你自己的碰撞箱重叠：<b>跳起来的瞬间碰撞箱离开地面，可以在脚下放方块搭高</b>。<b>长按左键</b>（手机长按「攻击」）对准放下的方块约 0.45 秒就能把它挖掉，任何手持物品都可以挖，<b>PVP 模式同样能放、能挖</b>。快捷栏 / 背包里都有无限数量的两种方块。</p>
+          <p><b>球类反弹</b>：棒球、篮球、足球、羽毛球撞到墙、围栏、屋顶、方块或地面都会<b>反弹</b>，每次碰撞损耗一点能量，越弹越低直到停下；<b>排球永远保持原速、完全不衰减</b>。撞到人 / NPC 的碰撞箱才会停下或转向（并造成伤害）。</p>
+          <p>伤害：空手 <b>1</b> 点，棒球棍 / 羽毛球拍 <b>7</b> 点，投出的棒球 / 篮球 / 足球 / 排球 <b>7</b> 点（羽毛球 3 点）。同学 20 点生命，不显示血条，被打倒后不会复活（只有重新开始才会恢复）；警卫也一样，倒一个少一个。</p>
+          <p><b>羽毛球拍</b>：拿着羽毛球拍点攻击（或长按连发）会像用球拍击球一样打出一只<b>羽毛球</b>（速度 ×1.45、带一点上抛）；地上的羽毛球也能被球拍打飞。拿着<b>棒球棍</b>攻击时则是从背包里击出一颗球。</p>
+          <p><b>长按连发</b>：一直按住攻击键/按钮，1 秒后开始自动连续攻击或投掷，<b>每秒 10 次</b>（间隔 0.1 秒）；按住攻击按钮滑动手指还能照常转动视角，松开才停。</p>
+          <p><b>排球</b>：速度是 TNT 的 <b>2 倍</b>，不受重力影响、笔直飞行；连发更快（每秒 20 次）；球越大，一次能撞到的人越多。选中排球时快捷栏上方会出现<b>直径滑杆</b>：最小 2cm（比羽毛球 1/4 还小），最大 172cm（相当于人的身高）。</p>
+        </div>
+      </div>
+
+      <div class="tut-row">
+        <div class="tut-card tut-tnt">
+          <h3><span class="tut-k">05</span>TNT</h3>
+          <p>选到 TNT 后点攻击就会扔出去，<b>不受重力影响，笔直飞</b>；碰到任何生物、墙壁或地面立刻爆炸。</p>
+          <p>TNT 也可以像木板 / 羊毛一样<b>右键（手机「放置」）放下一个 1m 方块</b>；<b>5 格范围内只要有 TNT 爆炸，放下的 TNT 也会被连锁引爆</b>（稍微延迟一下后从原位爆炸）。超过 5 格的 TNT 不受影响。</p>
+          <p>爆炸半径 <b>5 格</b>：范围内的其他生物（包括警卫）<b>直接死亡</b>；墙体、屋顶、窗户、地面都会按 <b>1m 方块</b> 真的被炸出缺口，可以炸穿启明楼/艺术馆的外墙看到里面，草也被炸掉；地面会留下一个<b>能走进去的弹坑</b>。玩家自己不会受伤。</p>
+        </div>
+        <div class="tut-card tut-guard">
+          <h3><span class="tut-k">06</span>王警卫与失败</h3>
+          <p>校门口的<b>警卫亭</b>里有 6 名警卫（可以走进去）。翻出通往操场的护栏（或翻出校园围墙），<b>王警卫</b>才会从亭子里冲出来，一路翻墙追你；走在护栏内的路上或操场上，他不会追。</p>
+          <p>警卫也是生物，可以被球棒、球和 TNT 打倒。打伤或打倒任何一名警卫，亭子里<b>其余的警卫都会一起追出来</b>。</p>
+          <p>普通模式下警卫会每秒攻击 1 次，累计被击中 <b>10 次</b> 就「你失败了」，可以重新开始。屏幕上方红点显示已挨的打。<b>PVP 模式</b>下改为 100 点生命与顶部血条，警卫也会使用武器。</p>
+        </div>
+      </div>
+
+      <div class="tut-row">
+        <!--GIRLONLY-->
+        <div class="tut-card tut-girl" id="tut-girl-card" hidden>
+          <h3><span class="tut-k">07</span>螺舔脚</h3>
+          <p>在<b>启明楼</b>里走动时，每次进入有 <b>80%</b> 的概率遇见女生<b>螺舔脚</b>（头像是你给的 SVG 做的加厚立体头，衣服前后都印着她的名字）。遇见后她会<b>不管你去哪儿都一直跟着</b>，直到把她打倒。</p>
+          <p>她会用<b>浏览器朗读</b>不停问一些傻问题；攻击她，她就会哭着说「你们为什么针对我」。就算被打倒，这句话也会继续朗读完才停。</p>
+        </div>
+        <!--/GIRLONLY-->
+        <div class="tut-card tut-rd">
+          <h3><span class="tut-k">08</span>渲染区块</h3>
+          <p>右上角设置里可以选<b>渲染区块</b>：2 / 4 / 6 / 8 / 12 块，每块 16m（默认 6 块 = 96m）。超过这个距离的树林、地面和建筑不再渲染，由雾遮住。</p>
+          <p>调小更省显卡，调大能看见更远的山和树。</p>
+        </div>
+      </div>
+
+      <div class="tut-row single">
+        <div class="tut-card tut-env">
+          <h3><span class="tut-k">09</span>天气 · 季节</h3>
+          <p>右上角「天气」按钮可以切换晴 / 雨 / 雪 / 冰雹 / 冻雨与春夏秋冬；按 <span class="tut-key">Z</span> 换下一季。</p>
+          <p>下雪会积雪并留下慢慢消失的脚印；雨天有积水和踩水花；冰雹会弹跳；冻雨会结冰挂冰凌。</p>
+        </div>
+      </div>
+
+      <div class="tut-row">
+        <div class="tut-card tut-playground">
+          <h3><span class="tut-k">10</span>校外操场</h3>
+          <p>出校门沿<b>护栏</b>走一小段路就是标准 <b>半圆式 400 米田径场</b>：弯道半径 36.5m、直道 84.39m、8 条 ×1.22m 红色塑胶跑道和白线；中央是 <b>105×68m 天然草坪足球场</b>（标准白线、球门和网兜）；外围有金属网围栏、行道树和灌木。路上和围栏里的操场是安全区；<b>翻出护栏 / 围栏</b>（或从别的地方翻出校园）<b>王警卫</b>才会追。</p>
+          <!--SHUAIGE-->
+          <p>操场里有个成年人<b>衰割</b>，一直在<b>第 1 道</b>慢跑（有摆臂迈腿的跑步姿势）；他衣服正面写着「衰割」，背面是英文名 <b>SomeBody</b>，空一行写着<b>夜行肥仔9527</b>。普通模式可以打他；PVP 里他不使用武器，只会徒手拳打脚踢（两种动作都有），每下 <b>2 点</b>伤害。</p>
+          <!--/SHUAIGE-->
+        </div>
+        <div class="tut-card tut-pvp">
+          <h3><span class="tut-k">11</span>PVP 模式</h3>
+          <p>开始界面点「PVP 模式」会先弹出<b>简单 / 困难</b>选择：简单模式玩家和 NPC 各 <b>100 点生命</b>；困难模式 NPC <b>200 点生命</b>、移动更快（仍比玩家慢），会搭方块、慢慢爬楼。顶部会显示<b>生命血条</b>（普通模式的「警卫攻击次数」不再出现），血量归零就失败。NPC 被你招惹后会<b>反击</b>——散步的同学会<b>停下原来的固定路线</b>，走到你（或螺舔脚）面前来打；它们也有你手里的武器（球棒、球拍、球类、TNT 等），但<b>不会用药水</b>。NPC 的攻击间隔 1 秒，切换武器要等 2 秒；它们扔排球只能用默认大小。</p>
+          <!--GIRLONLY-->
+          <p id="tut-pvp-girl" hidden><b>螺舔脚</b>在 PVP 里和普通模式完全一样：照样跟着你、问傻问题。但你招惹到的 NPC 会<b>先打她</b>，等她被打倒后才来打你。</p>
+          <!--/GIRLONLY-->
+          <p><b>药水</b>：生命恢复药水（喝下后每秒 +5 颗星，持续 4 分钟，回满停止）；生命增加药水（直接 +25 颗星，受伤先扣额外的）。喝一瓶 1 秒。玩家基础 100 颗星，药水额外加上去的星受伤时先扣。</p>
+          <p><b>闪身步</b>：按 <span class="tut-key">Q</span> 或点「闪身步」按钮，在 NPC 攻击命中前按下就能躲开。PVP 里 <b>TNT</b> 不伤害任何人、不破坏地图，只会把 NPC 和玩家按方向<b>击飞</b>（最远约 10 格）。</p>
+        </div>
+      </div>
+
+      <div class="tut-row single">
+        <div class="tut-card tut-ui">
+          <h3><span class="tut-k">12</span>手机端 · 自定义控件位置</h3>
+          <p>点右上角的<b>「移动控件」</b>或设置里的<b>「移动控件」</b>会打开顶部调整面板：<b>先点选一个控件</b>（如摇杆、攻击键、快捷栏+背包按钮、天气按钮、地图按钮），再拖动它；顶部<b>控件大小</b>滑杆只调整选中的这个控件（不会所有一起放大），放大缩小时<b>控件中心留在原地</b>，不会从左上角往外长。点「完成」保存，设置里可以重置。</p>
+          <p><b>传送锚点与地图</b>：点左上角的<b>地点标签</b>会弹出「传送锚点」窗口（同样的形变弹出动画），条目按离你的距离从近到远排序并显示距离，滑动选择后点一下就能传送过去；右上角的<b>地图按钮</b>会弹出校园地图（原来右下角常驻的「校园导览」小地图已经去掉）。</p>
+          <p>开始界面右上角有<b>设置</b>和<b>视觉</b>：不进入游戏也能改画质、不限帧、渲染区块、环境和操作方式；视觉里可以<b>强制横屏</b>（整块画面和控件一起旋转，摇杆/滑动视角的输入方向也会跟着转）和<b>全屏</b>。</p>
+        </div>
+      </div>
+
+      <div class="tut-foot">
+        <span class="tut-chip">🎯 目标：没有强制目标，随便逛、随便玩</span>
+        <span class="tut-chip">🏫 艺术馆在地上 · 体育馆在启明楼西端楼梯下</span>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-small" type="button" data-close="modal-help">开始探索</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 视觉菜单 -->
+  <div class="modal" id="modal-view" role="dialog" aria-modal="true" aria-labelledby="view-title">
+    <div class="modal-card narrow">
+      <button class="modal-close" data-close="modal-view" type="button" aria-label="关闭"><svg><use href="#i-close"/></svg></button>
+      <div class="modal-eyebrow">VIEW</div>
+      <h2 class="modal-title" id="view-title">视觉</h2>
+      <p class="modal-sub">强制横屏与全屏显示</p>
+      <div class="settings-row">
+        <div class="label"><b>强制横屏</b><span>只把游戏画面旋转成横屏，不改变浏览器/系统方向</span></div>
+        <button class="toggle" id="landscape-toggle" type="button" aria-label="强制横屏开关"></button>
+      </div>
+      <div class="settings-row">
+        <div class="label"><b>全屏</b><span>点击后强制进入浏览器全屏（Esc 退出）</span></div>
+        <button class="btn-small" id="btn-fullscreen-view" type="button"><svg><use href="#i-fullscreen"/></svg>进入全屏</button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-primary" type="button" data-close="modal-view">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PVP 难度选择 -->
+  <div class="modal" id="modal-pvp" role="dialog" aria-modal="true" aria-labelledby="pvp-title">
+    <div class="modal-card narrow">
+      <button class="modal-close" data-close="modal-pvp" type="button" aria-label="关闭"><svg><use href="#i-close"/></svg></button>
+      <div class="modal-eyebrow">PVP MODE</div>
+      <h2 class="modal-title" id="pvp-title">选择 PVP 模式</h2>
+      <p class="modal-sub">难度只影响 NPC，不影响玩家操作</p>
+      <div class="pvp-diff">
+        <button type="button" class="pvp-diff-btn" id="btn-pvp-easy"><b>简单模式</b><span>NPC 100 点生命 · 正常反击速度</span></button>
+        <button type="button" class="pvp-diff-btn hard" id="btn-pvp-hard"><b>困难模式</b><span>NPC 200 点生命 · 更快 · 会搭方块和慢速爬楼</span></button>
+      </div>
+      <p class="modal-sub" style="margin:14px 0 0">困难模式里除了衰割和螺舔脚，其他 NPC 都能搭橡木/羊毛方块，也会配着攀爬动作慢慢爬楼；它们仍然比自动疾跑的你慢。</p>
+    </div>
+  </div>
+
+  <!--GIRLONLY-->
+  <!-- 增强模式：三张劝阻卡片 -->
+  <div class="modal" id="modal-enhance" role="dialog" aria-modal="true" aria-label="增强确认">
+    <div class="modal-card narrow">
+      <button class="modal-close" data-close="modal-enhance" type="button" aria-label="关闭"><svg><use href="#i-close"/></svg></button>
+      <div class="enhance-step" data-enhance-step="1">
+        <div class="modal-eyebrow">增强 · 1 / 3</div>
+        <h2 class="modal-title">现在返回还来得及</h2>
+        <p class="modal-sub enhance-copy">继续之后，部分内容和体验会发生变化。没有奖励，也没有隐藏成就。</p>
+        <div class="modal-actions">
+          <button class="btn-small gold enhance-cancel" type="button" data-enhance-cancel>保持关闭</button>
+          <button class="btn-small enhance-next" type="button" data-enhance-next>下一步</button>
+        </div>
+      </div>
+      <div class="enhance-step" data-enhance-step="2" hidden>
+        <div class="modal-eyebrow">增强 · 2 / 3</div>
+        <h2 class="modal-title">这个开关不会带来好处</h2>
+        <p class="modal-sub enhance-copy">它只会让一部分体验变得不同。保持关闭不会影响其他功能。</p>
+        <div class="modal-actions">
+          <button class="btn-small gold enhance-cancel" type="button" data-enhance-cancel>保持关闭</button>
+          <button class="btn-small enhance-next" type="button" data-enhance-next>仍然下一步</button>
+        </div>
+      </div>
+      <div class="enhance-step" data-enhance-step="3" hidden>
+        <div class="modal-eyebrow">增强 · 3 / 3</div>
+        <h2 class="modal-title">最后一次</h2>
+        <p class="modal-sub enhance-copy">打开之后，这个开关不会自动关闭；如果需要，只能手动回来关。</p>
+        <p class="enhance-danger">出了事与开发者无关！！</p>
+        <div class="modal-actions">
+          <button class="btn-small gold enhance-cancel" type="button" data-enhance-cancel>保持关闭</button>
+          <button class="btn-small enhance-next enhance-confirm" type="button" data-enhance-confirm>打开增强</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!--/GIRLONLY-->
+
+  <!-- 设置 -->
+  <div class="modal" id="modal-settings" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card narrow">
+      <button class="modal-close" data-close="modal-settings" type="button" aria-label="关闭"><svg><use href="#i-close"/></svg></button>
+      <div class="modal-eyebrow">PREFERENCES</div>
+      <h2 class="modal-title" id="settings-title">设置</h2>
+      <p class="modal-sub">画质、声音与操作方式</p>
+      <div class="settings-row" id="ui-pos-row">
+        <div class="label"><b>移动控件位置</b><span>手机端：点「移动控件」打开面板，先点选一个控件，再拖动；顶部滑杆只调这个控件的大小</span></div>
+        <div class="seg" style="gap:6px"><button type="button" class="btn-small" id="btn-ui-edit-m">移动控件</button><button type="button" class="btn-small" id="btn-ui-reset">重置位置</button></div>
+      </div>
+      <div class="settings-row">
+        <div class="label"><b>画质</b><span>电影画质包含泛光；均衡/流畅更省显卡</span></div>
+        <div class="seg" id="quality-seg">
+          <button type="button" data-quality="low">流畅</button>
+          <button type="button" data-quality="medium">均衡</button>
+          <button type="button" data-quality="high">电影</button>
+        </div>
+      </div>
+      <div class="settings-row">
+        <div class="label"><b>不限帧</b><span>默认关闭（按画质限帧）；打开后不限制帧率</span></div>
+        <button class="toggle" id="fps-toggle" type="button" aria-label="不限帧开关"></button>
+      </div>
+      <div class="settings-row">
+        <div class="label"><b>渲染区块</b><span>每块 16m，超出不渲染；<b id="rd-label">6 块 · 96m</b></span></div>
+        <div class="seg seg-rd" id="rd-seg">
+          <button type="button" data-rd="2" title="2 块 · 32m">2</button>
+          <button type="button" data-rd="4" title="4 块 · 64m">4</button>
+          <button type="button" data-rd="6" title="6 块 · 96m">6</button>
+          <button type="button" data-rd="8" title="8 块 · 128m">8</button>
+          <button type="button" data-rd="12" title="12 块 · 192m">12</button>
+        </div>
+      </div>
+      <div class="photo-note" id="perf-note" style="margin:2px 0 12px"></div>
+      <div class="settings-row">
+        <div class="label"><b>操作方式</b><span>默认自动识别手机触屏与电脑键鼠</span></div>
+        <div class="seg" id="controls-seg">
+          <button type="button" data-controls="auto">自动</button>
+          <button type="button" data-controls="desktop">键鼠</button>
+          <button type="button" data-controls="mobile">触屏</button>
+        </div>
+      </div>
+      <div class="settings-row">
+        <div class="label"><b>视角灵敏度</b><span>鼠标 / 手指滑动时的转动速度（40%–500%），点右边进入专门页面调整</span></div>
+        <button class="btn-small sens-entry" id="btn-sens-page" type="button" aria-label="打开视角灵敏度页面"><span id="sens-row-value">100%</span><svg class="chev" aria-hidden="true"><use href="#i-back"/></svg></button>
+      </div>
+      <div class="settings-row">
+        <div class="label"><b>环境音</b><span>风声、鸟鸣、雨声与雷声（需点击后播放）</span></div>
+        <button class="toggle" id="audio-toggle" type="button" aria-label="环境音开关"></button>
+      </div>
+      <div class="settings-row">
+        <div class="label"><b>动态模糊 / 镜头呼吸</b><span>行走时轻微晃动，攀爬时镜头贴墙</span></div>
+        <button class="toggle on" id="bob-toggle" type="button" aria-label="镜头晃动开关"></button>
+      </div>
+      <!--GIRLONLY-->
+      <div class="settings-row">
+        <div class="label"><b>增强</b></div>
+        <button class="toggle" id="enhance-toggle" type="button" aria-label="增强开关"></button>
+      </div>
+      <!--/GIRLONLY-->
+      <div class="modal-actions">
+        <button class="btn-small" id="btn-screenshot" type="button"><svg><use href="#i-screenshot"/></svg>保存截图 PNG</button>
+        <button class="btn-small" id="btn-photo-mode" type="button"><svg><use href="#i-photo"/></svg>拍照模式 <span style="opacity:.5">H</span></button>
+        <button class="btn-small" id="btn-reset" type="button"><svg><use href="#i-reset"/></svg>回到校门</button>
+      </div>
+      <div class="photo-note">截图与设置仅保存在本机浏览器中，不会上传。若设备性能不足，可切换到“流畅”画质。</div>
+    </div>
+  </div>
+
+  <!-- 视角灵敏度（专门页面） -->
+  <div class="modal" id="modal-sens" role="dialog" aria-modal="true" aria-labelledby="sens-title">
+    <div class="modal-card narrow sens-card">
+      <button class="modal-close" data-close="modal-sens" type="button" aria-label="关闭"><svg><use href="#i-close"/></svg></button>
+      <div class="modal-eyebrow">LOOK SENSITIVITY</div>
+      <h2 class="modal-title" id="sens-title">视角灵敏度</h2>
+      <p class="modal-sub">鼠标 / 手指滑动时视角转动的速度。范围 40%–500%。点击下方的百分比数字，可以直接输入想要的数值。</p>
+      <div class="sens-display">
+        <button class="sens-value" id="sens-value-btn" type="button" aria-label="点击输入灵敏度百分比" title="点击输入"><span id="sens-pct">100</span><i>%</i></button>
+        <input class="sens-input" id="sens-input" type="number" min="40" max="500" step="1" inputmode="decimal" aria-label="灵敏度百分比（40 到 500）" hidden>
+        <div class="sens-times" id="sens-times">1.0×</div>
+      </div>
+      <input id="sens-range" class="sens-range" type="range" min="40" max="500" step="1" value="100" aria-label="视角灵敏度百分比">
+      <div class="sens-ticks"><span>40%（慢）</span><span>100%（默认）</span><span>500%（快）</span></div>
+      <div class="modal-actions">
+        <button class="btn-small" id="sens-reset" type="button">恢复默认 100%</button>
+        <button class="btn-primary" type="button" data-close="modal-sens">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 传送锚点 -->
+  <div class="modal" id="modal-tp" role="dialog" aria-modal="true" aria-labelledby="tp-title">
+    <div class="modal-card narrow tp-card">
+      <button class="modal-close" data-close="modal-tp" type="button" aria-label="关闭"><svg><use href="#i-close"/></svg></button>
+      <div class="modal-eyebrow">TELEPORT</div>
+      <h2 class="modal-title" id="tp-title">传送锚点</h2>
+      <p class="modal-sub">列表按离你当前位置的远近排序（最近的在最上面），每条都显示距离。滑动列表选择，点一下条目就传送过去。</p>
+      <div class="tp-list" id="tp-list" role="list"></div>
+      <div class="modal-actions">
+        <button class="btn-small" type="button" data-close="modal-tp">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 校园地图 -->
+  <div class="modal" id="modal-map" role="dialog" aria-modal="true" aria-labelledby="map-title">
+    <div class="modal-card narrow map-card">
+      <button class="modal-close" data-close="modal-map" type="button" aria-label="关闭"><svg><use href="#i-close"/></svg></button>
+      <div class="modal-eyebrow">CAMPUS MAP</div>
+      <h2 class="modal-title" id="map-title">校园地图</h2>
+      <p class="modal-sub">你现在在这里：<b id="map-here">校门 · 迎宾广场</b></p>
+      <div class="map-frame">
+        <span class="north">N</span>
+        <canvas id="minimap-canvas" width="352" height="300"></canvas>
+      </div>
+      <div class="map-foot"><span>校园导览</span><b id="map-weather">晴 · 夏</b></div>
+      <div class="modal-actions">
+        <button class="btn-primary" type="button" data-close="modal-map">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 背包 -->
+  <div class="modal" id="modal-bag" role="dialog" aria-modal="true" aria-labelledby="bag-title">
+    <div class="modal-card bag-card">
+      <button class="modal-close" data-close="modal-bag" type="button" aria-label="关闭"><svg><use href="#i-close"/></svg></button>
+      <div class="modal-eyebrow">INVENTORY</div>
+      <h2 class="modal-title" id="bag-title">背包</h2>
+      <p class="modal-sub">点背包里的物品与当前快捷栏交换 · 点快捷栏切换手持物品</p>
+      <div class="bag-info" id="bag-info"><b>空手</b><span>对准地上的物品按右键（手机点「拾取」）即可拿起。</span></div>
+      <div class="bag-section">背包</div>
+      <div class="bag-grid" id="bag-grid"></div>
+      <div class="bag-section">快捷栏 <span>电脑按 1–9 或点击切换</span></div>
+      <div class="bag-grid bag-hot" id="bag-hotbar"></div>
+      <div class="modal-actions">
+        <button class="btn-small gold" type="button" data-close="modal-bag">继续漫游</button>
+      </div>
+      <div class="photo-note">物品栏里的东西可以带到校园任意地方；被击倒的同学与警卫不会复活，只有「重新开始」才恢复。电脑：左键攻击，右键拾取 / 放置，E 开背包，1–9 选物品；手机：屏幕右下角有攻击 / 拾取 / 放置按钮。</div>
+    </div>
+  </div>
+
+  <!-- 失败 -->
+  <div id="gameover" role="alertdialog" aria-modal="true" aria-labelledby="gameover-title">
+    <div class="go-box">
+      <div class="go-eyebrow">GAME OVER</div>
+      <h2 id="gameover-title">你失败了</h2>
+      <p><span id="gameover-why">被警卫击中 10 次，这次漫游就结束了。</span></p>
+      <div class="go-actions">
+        <button class="btn-primary" id="btn-restart" type="button"><svg><use href="#i-reset"/></svg>重新开始</button>
+      </div>
+      <div class="go-tip">重新开始后：回到校门，取消所有弹坑与爆炸缺口，物品、同学与警卫恢复初始状态</div>
+    </div>
+  </div>
+
+  <!-- 无法运行 -->
+  <div id="fatal" role="alert">
+    <div class="box">
+      <svg width="64" height="64" style="margin:0 auto 16px"><use href="#i-emblem"/></svg>
+      <h2>校园暂时没有渲染出来</h2>
+      <p>当前浏览器可能未启用 WebGL，或设备显存不足。请尝试使用最新版 Chrome / Edge / Safari，并关闭省电模式后刷新页面。</p>
+      <code id="fatal-detail"></code>
+      <button class="btn-primary" type="button" onclick="location.reload()">重新加载</button>
+    </div>
+  </div>
+ </div>
+</div>
+
+<script>
+{{THREE}}
+</script>
+<script>
+{{APP}}
+</script>
+</body>
+</html>

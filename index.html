@@ -1029,6 +1029,7 @@ body.flying #crosshair::after { border-color: rgba(130,205,255,0.9); box-shadow:
           <p><b>方块（橡木木板 / 白色羊毛，像我的世界一样）</b>：<span class="tut-key">右键</span>（手机点「放置」）对准任何一格的表面，就会贴在准星所指的那个面旁边放下一个 1m 方块（最远约 4.5 格）；<b>按住</b>右键 / 「放置」可以连续放。放置唯一的限制是方块不能和你自己的碰撞箱重叠：<b>跳起来的瞬间碰撞箱离开地面，可以在脚下放方块搭高</b>。<b>长按左键</b>（手机长按「攻击」）对准放下的方块约 0.45 秒就能把它挖掉，任何手持物品都可以挖，<b>PVP 模式同样能放、能挖</b>。快捷栏 / 背包里都有无限数量的两种方块。</p>
           <p><b>球类反弹</b>：棒球、篮球、足球、羽毛球撞到墙、围栏、屋顶、方块或地面都会<b>反弹</b>，每次碰撞损耗一点能量，越弹越低直到停下；<b>排球永远保持原速、完全不衰减</b>。撞到人 / NPC 的碰撞箱才会停下或转向（并造成伤害）。</p>
           <p>伤害：空手 <b>1</b> 点，棒球棍 / 羽毛球拍 <b>7</b> 点，投出的棒球 / 篮球 / 足球 / 排球 <b>7</b> 点（羽毛球 3 点）。同学 20 点生命，不显示血条，被打倒后不会复活（只有重新开始才会恢复）；警卫也一样，倒一个少一个。</p>
+          <p><b>羽毛球拍</b>：拿着羽毛球拍点攻击（或长按连发）会像用球拍击球一样打出一只<b>羽毛球</b>（速度 ×1.45、带一点上抛）；地上的羽毛球也能被球拍打飞。拿着<b>棒球棍</b>攻击时则是从背包里击出一颗球。</p>
           <p><b>长按连发</b>：一直按住攻击键/按钮，1 秒后开始自动连续攻击或投掷，<b>每秒 10 次</b>（间隔 0.1 秒）；按住攻击按钮滑动手指还能照常转动视角，松开才停。</p>
           <p><b>排球</b>：速度是 TNT 的 <b>2 倍</b>，不受重力影响、笔直飞行；连发更快（每秒 20 次）；球越大，一次能撞到的人越多。选中排球时快捷栏上方会出现<b>直径滑杆</b>：最小 2cm（比羽毛球 1/4 还小），最大 172cm（相当于人的身高）。</p>
         </div>
@@ -8412,8 +8413,7 @@ function doAttack() {
       result.ball = ball.kind; result.type = result.type === 'hit' ? 'hit+ball' : 'ball';
       playHitSound('throw');
     } else if (result.type !== 'hit' && sel.kind === 'bat') {
-      // 只修羽毛球拍：只有拿着「棒球棍」攻击、背包里有球时，才会像击球一样把球打出去；
-      // 拿着「羽毛球拍」攻击不应该凭空扔出棒球（之前球拍也走这段逻辑，会突然扔出棒球）
+      // 手持「棒球棍」攻击、背包里有球时，像击球一样把球打出去（不变的原有逻辑）
       const ballKind = ['baseball', 'basketball', 'soccer', 'shuttle', 'volleyball'].find(k => invHasKind(k));
       if (ballKind) {
         const bdef = ITEM_DEFS[ballKind];
@@ -8426,6 +8426,14 @@ function doAttack() {
         result.ball = ballKind; result.type = 'ball'; result.batHit = true;
         playHitSound('throw');
       }
+    } else if (result.type !== 'hit' && sel.kind === 'racket') {
+      // 手持「羽毛球拍」攻击：像用球拍击球一样打出一只「羽毛球」（不再凭空扔棒球，也不会什么都不发生）
+      const sdef = ITEM_DEFS.shuttle;
+      const speed = sdef.speed * 1.45;
+      const origin = new THREE.Vector3(o.x + d.x * 0.7, o.y + d.y * 0.7 - 0.1, o.z + d.z * 0.7);
+      spawnProjectile('shuttle', origin, { x: d.x * speed, y: d.y * speed + 2.8, z: d.z * speed });
+      result.ball = 'shuttle'; result.type = 'ball'; result.batHit = true;
+      playHitSound('throw');
     }
   }
   ITEM_WORLD.cd = now + (holdFiring ? 0.1 : (def && def.weapon ? 0.5 : 0.3));
@@ -9002,10 +9010,32 @@ function restartGame(opts = {}) {
 }
 
 /* ------------------------------ 每帧更新 ------------------------------ */
+/** 生命恢复药水：按真实时间结算，严格每秒 5 颗星。
+    之前有两个漏洞：① 单帧结算被 clamp 到最多 0.25s，帧间隔比 0.25s 长时（卡顿 / 低帧率）多出来的时间被丢掉，
+    实际速度就达不到 5/s；② 打开背包等弹窗时 updateItems 提前 return，恢复直接停住。
+    现在每次结算都用真实经过时间（只截到药水结束时刻），不受帧率与弹窗影响。 */
+function updatePotionRegen() {
+  const now = performance.now() / 1000;
+  if (PLAYER.regenLast === undefined) { PLAYER.regenLast = now; return; }
+  const elapsed = now - PLAYER.regenLast;
+  PLAYER.regenLast = now;
+  if (!GAME.pvp || GAME.over || !PLAYER.started) return;
+  if (!(PLAYER.regenUntil > 0) || elapsed <= 0) return;
+  const start = now - elapsed;
+  const end = Math.min(now, PLAYER.regenUntil);
+  const active = end - start;
+  if (active <= 0) return;
+  if (PLAYER.hearts < 100) {
+    PLAYER.hearts = Math.min(100, PLAYER.hearts + 5 * active);
+    if (typeof updatePvpHud === 'function') updatePvpHud();
+  }
+}
 function updateItems(dt, t) {
   if (!PLAYER.started) return;
   if (typeof updateZoneVisibility === 'function') updateZoneVisibility();
   if (typeof updateRenderDistanceVisibility === 'function') updateRenderDistanceVisibility();
+  // 生命恢复药水按真实时间累计（见 updatePotionRegen）：无论帧率高低、有没有打开弹窗，都严格每秒 5 颗星
+  updatePotionRegen();
   // 打开背包 / 弹窗或失败界面时暂停物品、投掷物与追捕（避免看背包时被抓）
   if (inAnyModal()) { const hand = ITEM_WORLD.hand; if (hand) hand.visible = false; if (ITEM_WORLD.breakBlock) resetBlockBreak(); if (ITEM_WORLD.holdPlace) stopHoldPlace(); return; }
   // 长按连发：按住攻击键 1 秒后持续攻击 / 投掷
@@ -9020,23 +9050,13 @@ function updateItems(dt, t) {
     const nowD = performance.now() / 1000;
     if (nowD >= ITEM_WORLD.drink.until) {
       const k = ITEM_WORLD.drink.kind;
-      if (k === 'potion_regen') { PLAYER.regenUntil = nowD + 240; if (typeof showToast === 'function') showToast('生命恢复药水：每秒恢复 5 颗星，持续 4 分钟', 'ok'); }
+      if (k === 'potion_regen') { PLAYER.regenUntil = nowD + 240; PLAYER.regenLast = nowD; if (typeof showToast === 'function') showToast('生命恢复药水：每秒恢复 5 颗星，持续 4 分钟', 'ok'); }
       else { PLAYER.extraHearts = Math.min(100, (PLAYER.extraHearts || 0) + 25); if (typeof showToast === 'function') showToast('生命增加药水：额外 +25 颗星', 'ok'); }
       ITEM_WORLD.drink = null;
       if (typeof updatePvpHud === 'function') updatePvpHud();
     }
   }
   if (GAME.pvp) {
-    const nowP = performance.now() / 1000;
-    // 生命恢复按真实时间计算：每 1 秒恢复 5 颗星。不用帧间隔 dt（低帧率时 dt 被限制在 0.075s，
-    // 会导致每秒只回 2~4 颗星，看起来远远没有 5 颗星每秒）；单帧最多结算 0.25s，避免卡顿后一次跳太多
-    if (PLAYER.regenLast === undefined) PLAYER.regenLast = nowP;
-    const regenDt = clamp(nowP - PLAYER.regenLast, 0, 0.25);
-    PLAYER.regenLast = nowP;
-    if (PLAYER.regenUntil > nowP && PLAYER.hearts < 100) {
-      PLAYER.hearts = Math.min(100, PLAYER.hearts + 5 * regenDt);
-      if (typeof updatePvpHud === 'function') updatePvpHud();
-    }
     if (typeof updatePvpFighters === 'function') updatePvpFighters(dt);
     if (typeof updateCreatureKnock === 'function') updateCreatureKnock(dt);
     if (typeof updatePvpHud === 'function') updatePvpHud();
