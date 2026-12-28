@@ -1,18 +1,20 @@
 /* ==========================================================================
    39 — PVP 生物寻路（简单 / 困难）
    目标（用户要求）：
-   · 生物在 PVP 里不再直接“飘”上墙。简单模式不能爬墙，只能走、踩上 1m 方块、钻炸开的洞；
-     被墙 / 方块封死时不能原地发愣 —— 要走到「离玩家最近、再往前一步都走不了」的位置，
+   · 生物在 PVP 里不再直接“飘”上墙。简单模式不能爬墙，只能走、踩上 1m 方块、矮台（花坛 / 路缘 / 长椅）
+     和钻炸开的洞；被墙 / 方块封死时不能原地发愣 —— 要走到「离玩家最近、再往前一步都走不了」的位置，
      玩家移动后继续跟到新的最近可达点；真正贴死了才站住；
      5 分钟后带碰撞地走回原位、重置状态；玩家再靠近（或再打它）会重新开始追。
    · 困难模式不乱放方块：只有贴在最近可达点、够不着玩家时才在自己脚下垫方块一级一级上去
      （玩家搭高时也跟着搭高）；实在垫不上去就拆掉挡路的那一块 —— 拆任何方块都要 20 秒。
    · 做法：平时直接朝目标走；走不动时才在 1m 网格上做一次广度优先（npcPathPlan），
      路径终点就是「可达范围内离目标最近的格子」。追人 / 放弃后贴点 / 回家共用这一套。
+   · 台阶规则必须和 npcMoveStep 完全一致：0.15m 以上的矮台都能踩上去（以前下限 0.55m，
+     0.5m 的花坛算“走不上去”，但寻路又把它当成能走的格子，NPC 就会一直顶在花坛边不动）。
    ========================================================================== */
 const NPC_NAV = {
   breakSeconds: 20, giveUpSeconds: 300, returnSpeed: 3.2, riseSpeed: 5.5,
-  replanSec: 0.55, maxNodes: 420, stepUp: 1.06, maxDrop: 2.2, stepMin: 0.55
+  replanSec: 0.55, maxNodes: 420, stepUp: 1.06, maxDrop: 2.2, stepMin: 0.15
 };
 
 function npcNavOf(c) {
@@ -36,7 +38,8 @@ function npcMoveStep(g, nx, nz, allowStep = true, r = 0.3) {
   const y = g.position.y, x0 = g.position.x, z0 = g.position.z;
   const blocked = (xx, zz, yy) => npcBlockedAt(xx, yy, zz, r);
   if (blocked(x0, z0, y)) { g.position.x = nx; g.position.z = nz; return 'move'; }   // 本来就被卡在碰撞盒里：允许先走出来
-  if (!blocked(nx, nz, y)) { g.position.x = nx; g.position.z = nz; return 'move'; }
+  const startBlocked = blocked(nx, nz, y);
+  if (!startBlocked) { g.position.x = nx; g.position.z = nz; return 'move'; }
   let x = x0, z = z0;
   if (!blocked(nx, z, y)) x = nx;
   if (!blocked(x, nz, y)) z = nz;
@@ -55,6 +58,8 @@ function npcMoveStep(g, nx, nz, allowStep = true, r = 0.3) {
   const stepR = Math.min(0.28, r * 0.93);
   for (const [cx, cz] of probes) {
     const sup = supportBelow(cx, cz, y + NPC_NAV.stepUp, stepR);
+    // 台阶高度范围：从 0.15m（花坛/路缘这类矮台）到 1.2m（1 个方块）。之前下限是 0.55m，
+    // 0.5m 高的花坛一直踩不上去，只能绕路（绕不过去就卡死在花坛边）。矮台同样允许踩上去。
     if (sup > y + NPC_NAV.stepMin && sup <= y + 1.2 && !blocked(cx, cz, sup)) {
       g.position.x = cx; g.position.z = cz; g.position.y = sup; return 'climb';
     }
@@ -79,7 +84,12 @@ function npcPathPlan(g, tx, tz, ty, allowStep = true, r = 0.3) {
     const k = i + ',' + j + ',' + Math.round(fromY * 4);
     if (floorMemo.has(k)) return floorMemo.get(k);
     const f = supportBelow(i + 0.5, j + 0.5, fromY + up, fr);
-    const ok = (f > -50 && f <= fromY + up + 0.02 && f >= fromY - NPC_NAV.maxDrop) ? f : null;
+    let ok = null;
+    if (f > -50 && f >= fromY - NPC_NAV.maxDrop && f <= fromY + up + 0.02) {
+      const rise = f - fromY;
+      // 和 npcMoveStep 的台阶规则保持一致：平地（≤0.08m）或者能迈上去的台阶（> stepMin）
+      if (rise <= 0.08 || rise > NPC_NAV.stepMin) ok = f;
+    }
     floorMemo.set(k, ok);
     return ok;
   };

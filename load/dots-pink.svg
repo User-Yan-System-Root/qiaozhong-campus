@@ -1,28 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
-  <title>六个pink圆点沿直线依次换位（加载动画，每步 0.25s，前一点走到 7/8 时下一个点出发，2.625s 无缝循环）</title>
+  <title>六个pink圆点沿直线依次换位（加载动画，每步基准 0.25s，剩余 1/8 时降为 3/4 速度，前一点走到 7/8 时下一个点出发，2.625s 无缝循环）</title>
   <g fill="#FF2D55">
     <g>
-      <animateTransform attributeName="transform" type="translate" dur="2.625s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.0952381;0.5;0.5952381;1" values="121.114 281.25;878.886 718.75;878.886 718.75;121.114 281.25;121.114 281.25"/>
+      <animateTransform attributeName="transform" type="translate" dur="2.625s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.08333333;0.09920635;0.5;0.58333333;0.59920635;1" values="121.114 281.25;784.165 664.062;878.886 718.75;878.886 718.75;215.835 335.938;121.114 281.25;121.114 281.25"/>
       <circle cx="0" cy="0" r="54.688"/>
     </g>
     <g>
-      <animateTransform attributeName="transform" type="translate" dur="2.625s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.0833333;0.1785714;0.5833333;0.6785714;1" values="281.25 121.114;281.25 121.114;718.75 878.886;718.75 878.886;281.25 121.114;281.25 121.114"/>
+      <animateTransform attributeName="transform" type="translate" dur="2.625s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.08333333;0.16666667;0.18253968;0.58333333;0.66666667;0.68253968;1" values="281.25 121.114;281.25 121.114;664.062 784.165;718.75 878.886;718.75 878.886;335.938 215.835;281.25 121.114;281.25 121.114"/>
       <circle cx="0" cy="0" r="54.688"/>
     </g>
     <g>
-      <animateTransform attributeName="transform" type="translate" dur="2.625s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.1666667;0.2619048;0.6666667;0.7619048;1" values="500 62.5;500 62.5;500 937.5;500 937.5;500 62.5;500 62.5"/>
+      <animateTransform attributeName="transform" type="translate" dur="2.625s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.16666667;0.25;0.26587302;0.66666667;0.75;0.76587302;1" values="500 62.5;500 62.5;500 828.125;500 937.5;500 937.5;500 171.875;500 62.5;500 62.5"/>
       <circle cx="0" cy="0" r="54.688"/>
     </g>
     <g>
-      <animateTransform attributeName="transform" type="translate" dur="2.625s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.25;0.3452381;0.75;0.8452381;1" values="718.75 121.114;718.75 121.114;281.25 878.886;281.25 878.886;718.75 121.114;718.75 121.114"/>
+      <animateTransform attributeName="transform" type="translate" dur="2.625s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.25;0.33333333;0.34920635;0.75;0.83333333;0.84920635;1" values="718.75 121.114;718.75 121.114;335.938 784.165;281.25 878.886;281.25 878.886;664.062 215.835;718.75 121.114;718.75 121.114"/>
       <circle cx="0" cy="0" r="54.688"/>
     </g>
     <g>
-      <animateTransform attributeName="transform" type="translate" dur="2.625s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.3333333;0.4285714;0.8333333;0.9285714;1" values="878.886 281.25;878.886 281.25;121.114 718.75;121.114 718.75;878.886 281.25;878.886 281.25"/>
+      <animateTransform attributeName="transform" type="translate" dur="2.625s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.33333333;0.41666667;0.43253968;0.83333333;0.91666667;0.93253968;1" values="878.886 281.25;878.886 281.25;215.835 664.062;121.114 718.75;121.114 718.75;784.165 335.938;878.886 281.25;878.886 281.25"/>
       <circle cx="0" cy="0" r="54.688"/>
     </g>
     <g>
-      <animateTransform attributeName="transform" type="translate" dur="2.625s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.0119048;0.4166667;0.5119048;0.9166667;1" values="828.125 500;937.5 500;937.5 500;62.5 500;62.5 500;828.125 500"/>
+      <animateTransform attributeName="transform" type="translate" dur="2.625s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.01587302;0.41666667;0.5;0.51587302;0.91666667;1" values="828.125 500;937.5 500;937.5 500;171.875 500;62.5 500;62.5 500;828.125 500"/>
       <circle cx="0" cy="0" r="54.688"/>
     </g>
   </g>
