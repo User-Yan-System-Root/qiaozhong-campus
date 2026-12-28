@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
+  <title>六个blue圆点沿直线依次换位（加载动画，每步 0.25s，前一点走到 7/8 时下一个点出发，2.625s 无缝循环）</title>
+  <g fill="#007AFF">
+    <g>
+      <animateTransform attributeName="transform" type="translate" dur="2.625s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.0952381;0.5;0.5952381;1" values="121.114 281.25;878.886 718.75;878.886 718.75;121.114 281.25;121.114 281.25"/>
+      <circle cx="0" cy="0" r="54.688"/>
+    </g>
+    <g>
+      <animateTransform attributeName="transform" type="translate" dur="2.625s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.0833333;0.1785714;0.5833333;0.6785714;1" values="281.25 121.114;281.25 121.114;718.75 878.886;718.75 878.886;281.25 121.114;281.25 121.114"/>
+      <circle cx="0" cy="0" r="54.688"/>
+    </g>
+    <g>
+      <animateTransform attributeName="transform" type="translate" dur="2.625s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.1666667;0.2619048;0.6666667;0.7619048;1" values="500 62.5;500 62.5;500 937.5;500 937.5;500 62.5;500 62.5"/>
+      <circle cx="0" cy="0" r="54.688"/>
+    </g>
+    <g>
+      <animateTransform attributeName="transform" type="translate" dur="2.625s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.25;0.3452381;0.75;0.8452381;1" values="718.75 121.114;718.75 121.114;281.25 878.886;281.25 878.886;718.75 121.114;718.75 121.114"/>
+      <circle cx="0" cy="0" r="54.688"/>
+    </g>
+    <g>
+      <animateTransform attributeName="transform" type="translate" dur="2.625s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.3333333;0.4285714;0.8333333;0.9285714;1" values="878.886 281.25;878.886 281.25;121.114 718.75;121.114 718.75;878.886 281.25;878.886 281.25"/>
+      <circle cx="0" cy="0" r="54.688"/>
+    </g>
+    <g>
+      <animateTransform attributeName="transform" type="translate" dur="2.625s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.0119048;0.4166667;0.5119048;0.9166667;1" values="828.125 500;937.5 500;937.5 500;62.5 500;62.5 500;828.125 500"/>
+      <circle cx="0" cy="0" r="54.688"/>
+    </g>
+  </g>
+</svg>

@@ -374,11 +374,21 @@ function updateGirl(dt, t) {
   const dx = tx - g.position.x, dz = tz - g.position.z, dist = Math.hypot(dx, dz);
   if (dist > 9) { g.position.set(tx, ty, tz); }
   else {
-    // 追踪速度要跟得上自动疾跑的玩家（6.1m/s），否则会被越甩越远
-    const followSpeed = 9.5;
-    if (dist > 0.0001) {
-      const step = Math.min(dist, Math.max(0.9, dist * 7) * dt + followSpeed * dt * 0.35);
-      g.position.x += dx / dist * step; g.position.z += dz / dist * step;
+    // 绕玩家沿圆弧追到新的方位，别直线穿过玩家 / 镜头：
+    // 以前是朝目标点直线插值，玩家把视角转 180° 时目标点跑到另一侧，她会从相机正中间穿过去，
+    // 屏幕上就会突然“闪一下”（整个人贴到镜头前）。改成极坐标：角度走最短弧、半径单独收敛，
+    // 这样她始终和玩家保持约 1.5m，转视角时只是绕到旁边。
+    const ox = tx - P.x, oz = tz - P.z;         // 目标偏移
+    const wantR = Math.hypot(ox, oz) || 1.48;
+    const wantA = Math.atan2(ox, oz);           // 绕玩家的方位（x=sin, z=cos）
+    let ddx = g.position.x - P.x, ddz = g.position.z - P.z;
+    let r = Math.hypot(ddx, ddz), a = Math.atan2(ddx, ddz);
+    if (r < 0.35) { g.position.x = tx; g.position.z = tz; }   // 已经贴在玩家身上：直接放到目标点
+    else {
+      let da = wantA - a; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
+      const k = 1 - Math.exp(-dt * 8.5);
+      a += da * k; r += (wantR - r) * k;
+      g.position.x = P.x + Math.sin(a) * r; g.position.z = P.z + Math.cos(a) * r;
     }
     g.position.y += (ty - g.position.y) * (1 - Math.exp(-dt * 8.5));
   }
