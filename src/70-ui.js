@@ -1,7 +1,7 @@
 /* ==========================================================================
    70 — 界面：季节 / 天气面板、小地图、弹窗、设置与提示
    ========================================================================== */
-const APP_SETTINGS = { quality: 'medium', controls: 'auto', sensitivity: 1.0, audio: true, bob: true, enhance: false, renderDistance: 6, uncapped: false, volleyballDiameter: 0.21, uiPos: {}, uiSize: {} };
+const APP_SETTINGS = { quality: 'medium', controls: 'auto', sensitivity: 1.0, audio: true, bob: true, enhance: false, renderDistance: 6, uncapped: false, defaultSprint: false, volleyballDiameter: 0.21, uiPos: {}, uiSize: {} };
 
 const WEATHER_ICON = { sunny: 'i-sun', rain: 'i-rain', snow: 'i-snow', hail: 'i-hail', freezing: 'i-freezing' };
 const SEASON_ICON = { spring: 'i-spring', summer: 'i-summer', autumn: 'i-autumn', winter: 'i-winter' };
@@ -21,6 +21,7 @@ function loadSettings() {
       if (typeof s.enhance === 'boolean') APP_SETTINGS.enhance = s.enhance;
       if ([2, 4, 6, 8, 12].includes(Number(s.renderDistance))) APP_SETTINGS.renderDistance = Number(s.renderDistance);
       if (typeof s.uncapped === 'boolean') APP_SETTINGS.uncapped = s.uncapped;
+      if (typeof s.defaultSprint === 'boolean') APP_SETTINGS.defaultSprint = s.defaultSprint;
       if (s.uiPos && typeof s.uiPos === 'object') APP_SETTINGS.uiPos = s.uiPos;
       if (s.uiSize && typeof s.uiSize === 'object') {
         APP_SETTINGS.uiSize = {};
@@ -115,6 +116,11 @@ function updatePvpHud() {
 }
 function updateFpsUI() {
   const t = $('#fps-toggle'); if (t) t.classList.toggle('on', !!APP_SETTINGS.uncapped);
+}
+function updateSprintUI() {
+  const t = $('#sprint-default-toggle'); if (t) t.classList.toggle('on', !!APP_SETTINGS.defaultSprint);
+  const b = $('#btn-sprint');
+  if (b) { b.classList.toggle('on', !!PLAYER.sprintToggle); b.setAttribute('aria-pressed', PLAYER.sprintToggle ? 'true' : 'false'); }
 }
 /** 视角灵敏度：40%–500%，设置页入口按钮 + 专门页面（百分比数字可点击输入） */
 function updateSensUI() {
@@ -494,6 +500,7 @@ function initUI() {
   updateBobUI();
   updateEnhanceUI();
   updateFpsUI();
+  updateSprintUI();
   updateVolleyUI();
   updatePvpHud();
   if (typeof applyUiPos === 'function') applyUiPos();
@@ -640,6 +647,14 @@ function initUI() {
     if (typeof PERF !== 'undefined') PERF.nextRenderAt = 0;
     showToast(APP_SETTINGS.uncapped ? '已开启不限帧' : '已恢复按画质限帧', 'info');
   });
+  // 默认疾跑：关（默认）= 进校园时走路速度，需要点「疾跑」按钮 / 双击 W 才疾跑；开 = 进校园时就是疾跑状态
+  const sprintDefaultToggle = $('#sprint-default-toggle');
+  if (sprintDefaultToggle) sprintDefaultToggle.addEventListener('click', () => {
+    APP_SETTINGS.defaultSprint = !APP_SETTINGS.defaultSprint; saveSettings();
+    if (typeof setSprintToggle === 'function') setSprintToggle(APP_SETTINGS.defaultSprint);
+    updateSprintUI();
+    showToast(APP_SETTINGS.defaultSprint ? '已开启默认疾跑 · 进校园时自动疾跑' : '已关闭默认疾跑 · 进校园时走路速度', 'info');
+  });
   const volleyRange = $('#volley-range');
   if (volleyRange) volleyRange.addEventListener('input', () => {
     const d = clamp(Number(volleyRange.value) / 100, VOLLEY.min, VOLLEY.max);
@@ -727,7 +742,6 @@ function clickSound() {
 function updateHUD(dt, t) {
   drawMinimap(t);
   if (typeof PLAYER !== 'undefined' && PLAYER.started) {
-    // 按钮状态
-    const sprintBtn = $('#btn-sprint'); if (sprintBtn) sprintBtn.classList.toggle('on', PLAYER.mobileSprint);
+    // 按钮状态（疾跑按钮的高亮由 setSprintToggle / updateSprintUI 维护）
   }
 }

@@ -244,7 +244,9 @@ body:not(.started) #touch-controls { display: none !important; }
 .action-btn svg { width: 22px; height: 22px; }
 .action-btn:active, .action-btn.pressed { transform: scale(0.93); background: radial-gradient(circle at 35% 28%, rgba(255,230,170,0.36), rgba(40,54,38,0.65) 70%); border-color: rgba(243,209,138,0.75); }
 .action-btn.jump { width: 76px; height: 76px; border-color: rgba(243,209,138,0.5); color: var(--gold-strong); background: radial-gradient(circle at 35% 28%, rgba(255,228,168,0.2), rgba(30,40,24,0.62) 68%); }
-.action-btn.sprint.on { border-color: rgba(116,198,157,0.8); color: #d5ffe6; box-shadow: 0 0 0 3px rgba(116,198,157,0.13), 0 10px 26px rgba(0,0,0,0.24); }
+.action-btn.sprint { width: 60px; height: 60px; border-color: rgba(116,198,157,0.45); color: #d5ffe6; background: radial-gradient(circle at 35% 28%, rgba(150,235,190,0.16), rgba(14,34,24,0.62) 68%); }
+.action-btn.sprint.on { border-color: rgba(116,198,157,0.9); color: #eafff3; background: radial-gradient(circle at 35% 28%, rgba(140,235,190,0.42), rgba(10,32,22,0.78) 70%); box-shadow: 0 0 0 3px rgba(116,198,157,0.22), 0 10px 26px rgba(0,0,0,0.24); }
+body.climbing .action-btn.sprint { display: none; }
 .action-btn.climb-exit { display: none; }
 body.climbing .action-btn.climb-exit { display: flex; }
 body.climbing .action-btn.jump .normal-label { display: none; }
@@ -305,7 +307,9 @@ body.climbing .action-btn.crouch { display: none; }
   .minimap { display: none; }
   .location-chip { top: calc(108px + var(--safe-top)); }
   .joystick-zone { left: 18px; bottom: calc(26px + var(--safe-bottom)); }
-  .action-cluster { right: 18px; bottom: calc(26px + var(--safe-bottom)); }
+  .action-cluster { right: 18px; bottom: calc(26px + var(--safe-bottom)); gap: 8px; }
+  .action-btn.sprint, .action-btn.crouch { width: 52px; height: 52px; font-size: 11px; }
+  .action-btn.jump { width: 68px; height: 68px; }
   .env-dock { bottom: calc(170px + var(--safe-bottom)); }
 }
 

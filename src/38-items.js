@@ -844,50 +844,60 @@ function findAimPlacedBlock(maxDist = 3.6) {
   }
   return best;
 }
-/** 我的世界式放置目标：射线找到最近的可放置表面，贴着命中面外侧生成一个 1m 方块。
- *  所有方块都严格对齐 1m 网格（x / y / z 三个轴的中心都是整数 + 0.5），像《我的世界》一样：
- *  命中的面在 x 轴方向 → 整列 x ± 1；在 y 轴方向 → 整层 y ± 1；在 z 轴方向 → 整排 z ± 1。
- *  不再出现「法线方向偏移 0.502、切向却仍用 floor 后半个格」这种一半对齐一半没对齐的错位。 */
+/** 我的世界式放置目标：从眼睛沿准星发射射线，只认**最近**命中的那一个表面（墙、地面、屋顶、已有方块……），
+ *  按《我的世界》的规则：命中的那一格沿命中面的法线整格平移 1 —— 方块贴在准星所指的那个面外侧。
+ *  · 三个轴都严格对齐 1m 网格（中心永远是整数 + 0.5）。
+ *  · 这个面外侧放不下时（那格被别的碰撞盒 / 自己的碰撞箱占住）就**放不了**（返回 null），
+ *    不会再像以前那样「跳过这个面、把方块丢到后面更远的另一个表面上」。
+ *  · 命中面本身不在网格上时（0.3m 厚的墙内侧、花坛顶、树干……），命中的那一格按「命中点往面里退
+ *    0.5mm 取整」再加一格法线来算：格子始终落在命中面外侧，不会压住命中物体。 */
 function findPlaceTarget(maxDist = 4.5) {
   const o = viewOrigin(), d = viewDirVec();
-  const hits = [];
+  let hit = null;
   for (const c of COLLIDERS) {
-    if (c.ramp || c.blastGone) continue;
-    const hit = rayAabb(o, d, c.x0, c.x1, c.y0, c.y1, c.z0, c.z1, maxDist);
-    if (!hit) continue;
-    const hx = o.x + d.x * hit.t, hy = o.y + d.y * hit.t, hz = o.z + d.z * hit.t;
-    // 被 TNT 炸开的薄墙 / 被炸掉的道具不算有效表面
-    if (typeof blastOpensCollider === 'function' && blastOpensCollider(c, hx, hy, hz)) continue;
-    hits.push({ t: hit.t, axis: hit.axis, side: hit.side, x: hx, y: hy, z: hz, col: c });
+    if (c.blastGone) continue;
+    const h = rayAabb(o, d, c.x0, c.x1, c.y0, c.y1, c.z0, c.z1, maxDist);
+    if (!h) continue;
+    if (hit && h.t >= hit.t) continue;
+    const hx = o.x + d.x * h.t, hy = o.y + d.y * h.t, hz = o.z + d.z * h.t;
+    // 被 TNT 炸开的薄墙 / 被炸掉的道具不算有效表面（射线穿过破洞继续往后找）
+    if (!c.ramp && typeof blastOpensCollider === 'function' && blastOpensCollider(c, hx, hy, hz)) continue;
+    hit = { t: h.t, axis: h.axis, side: h.side, x: hx, y: hy, z: hz, col: c };
   }
   // 草地 / 广场地面（y = 0）
   if (d.y < -1e-6) {
     const tg = (0 - o.y) / d.y;
-    if (tg > 0 && tg <= maxDist) hits.push({ t: tg, axis: 'y', side: 1, x: o.x + d.x * tg, y: 0, z: o.z + d.z * tg });
+    if (tg > 0 && tg <= maxDist && (!hit || tg < hit.t)) hit = { t: tg, axis: 'y', side: 1, x: o.x + d.x * tg, y: 0, z: o.z + d.z * tg, col: null };
   }
-  if (!hits.length) return null;
-  hits.sort((a, b) => a.t - b.t);
-  for (const h of hits) {
-    // 命中点所在的 1m 格（另外两个切向轴）；法线方向则取「紧挨命中面外侧」的那个整数格。
-    // 三个轴的中心都严格是「整数 + 0.5」，这样方块只会落在整格上，不会出现半格错位。
-    const pos = { x: Math.floor(h.x) + 0.5, y: Math.floor(h.y) + 0.5, z: Math.floor(h.z) + 0.5 };
-    // 沿法线方向紧贴命中面外侧取格：命中面的外表面坐标就是格子的边界（整数或半整数）
-    const face = h[h.axis] + h.side * 0.0005;      // 稍微推进到面外侧，避免浮点误差落回墙内
-    pos[h.axis] = (h.side > 0 ? Math.floor(face) + 0.5 : Math.ceil(face) - 0.5);
-    const cx = pos.x, cy = pos.y, cz = pos.z;
-    // 跳过与玩家重叠的格子（不把方块放进自己身体里）；跳起来碰撞箱离地时就能在脚下放
-    if (cx + 0.5 > PLAYER.x - PLAYER.radius && cx - 0.5 < PLAYER.x + PLAYER.radius &&
-        cz + 0.5 > PLAYER.z - PLAYER.radius && cz - 0.5 < PLAYER.z + PLAYER.radius &&
-        cy + 0.5 > PLAYER.y + 0.001 && cy - 0.5 < PLAYER.y + PLAYER.height) continue;
-    // 目标格必须是空的（不能嵌进墙、地面或其他方块里）
-    if (pointBlocked(cx, cy, cz, 0.45)) continue;
-    // 地面以下不放
-    if (cy < 0) continue;
-    // 距离限制（与我的世界的放置距离一致，约 4.5 格）
-    if (Math.hypot(cx - o.x, cy - o.y, cz - o.z) > maxDist + 0.8) continue;
-    return { x: cx, y: cy, z: cz, t: h.t, nx: h.axis === 'x' ? h.side : 0, ny: h.axis === 'y' ? h.side : 0, nz: h.axis === 'z' ? h.side : 0 };
-  }
-  return null;
+  if (!hit) return null;
+  // 坡道 / 楼梯斜面不是 1m 方块的贴合面：不把方块穿过去放到楼梯后面
+  if (hit.col && hit.col.ramp) return null;
+
+  const ax = hit.axis, side = hit.side;
+  const nx = ax === 'x' ? side : 0, ny = ax === 'y' ? side : 0, nz = ax === 'z' ? side : 0;
+  // 命中的那一格 = 命中点往命中面里退 0.5mm 取整；放置格 = 那一格沿法线平移 1 格
+  const inside = -side * 0.0005;
+  let cx = Math.floor(hit.x + (ax === 'x' ? inside : 0)) + 0.5 + nx;
+  let cy = Math.floor(hit.y + (ax === 'y' ? inside : 0)) + 0.5 + ny;
+  let cz = Math.floor(hit.z + (ax === 'z' ? inside : 0)) + 0.5 + nz;
+  // 保险：放置格不能压住命中的那个碰撞盒（非整格对齐的厚墙等极端情况），压住就沿法线再往外挪一格
+  const hc = hit.col;
+  const overlapsHit = (px, py, pz) => {
+    if (!hc) return false;
+    const e = 1e-4;
+    return px + 0.5 > hc.x0 + e && px - 0.5 < hc.x1 - e && py + 0.5 > hc.y0 + e && py - 0.5 < hc.y1 - e && pz + 0.5 > hc.z0 + e && pz - 0.5 < hc.z1 - e;
+  };
+  for (let k = 0; k < 4 && overlapsHit(cx, cy, cz); k++) { cx += nx; cy += ny; cz += nz; }
+  if (overlapsHit(cx, cy, cz)) return null;
+  // 跳过与玩家重叠的格子（不把方块放进自己身体里）；跳起来碰撞箱离地时就能在脚下放
+  if (cx + 0.5 > PLAYER.x - PLAYER.radius && cx - 0.5 < PLAYER.x + PLAYER.radius &&
+      cz + 0.5 > PLAYER.z - PLAYER.radius && cz - 0.5 < PLAYER.z + PLAYER.radius &&
+      cy + 0.5 > PLAYER.y + 0.001 && cy - 0.5 < PLAYER.y + PLAYER.height) return null;
+  // 目标格必须是空的（不能嵌进墙、地面或其他方块里）
+  if (pointBlocked(cx, cy, cz, 0.45)) return null;
+  // 距离限制（与我的世界的放置距离一致，约 4.5 格）
+  if (Math.hypot(cx - o.x, cy - o.y, cz - o.z) > maxDist + 0.8) return null;
+  return { x: cx, y: cy, z: cz, t: hit.t, nx, ny, nz };
 }
 function destroyPlacedBlocks(x, y, z, R) {
   for (const b of (WORLD.placedBlocks || []).slice()) if (Math.hypot(b.x - x, b.y - y, b.z - z) <= R) removePlacedBlock(b, true);

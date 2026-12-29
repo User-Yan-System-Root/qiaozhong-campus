@@ -7,7 +7,7 @@ const PLAYER = {
   onGround: true, state: 'walk', climb: null, climbCooldown: 0, climbCand: null,
   started: false, paused: false, pointerLocked: false, dragLook: false, everLocked: false,
   mode: 'desktop', controlPref: 'auto', joy: { x: 0, y: 0, active: false, pointerId: null }, keys: {},
-  sprintKey: false, mobileSprint: false, bobEnabled: true, bobPhase: 0, bobAmt: 0, walkDist: 0, stepSide: 1,
+  sprintToggle: false, lastSprintTap: 0, bobEnabled: true, bobPhase: 0, bobAmt: 0, walkDist: 0, stepSide: 1,
   lookSens: 1.0, camY: 1.68, fov: 70, dragging: false, lookTouchId: null, lastLookX: 0, lastLookY: 0,
   testMode: false, placeKey: '', placeName: '校门 · 迎宾广场', placeSub: '侨城东街 4 号 · 深圳南山',
   fly: false, flyHoldUp: false, lastJumpTap: 0,
@@ -97,6 +97,7 @@ function enterCampus(opts = {}) {
   if (PLAYER.started) return;
   PLAYER.started = true;
   PLAYER.paused = false;
+  applyDefaultSprint();   // 按设置里的「默认疾跑」决定进入校园时是否疾跑（默认关闭）
   if (opts.pvp) {
     if (PLAYER.fly) setFlight(false, true);
     GAME.pvp = true;
@@ -146,6 +147,8 @@ function resetPlayer() {
   PLAYER.camY = PLAYER.y + PLAYER.eye; PLAYER.bobAmt = 0; PLAYER.walkDist = 0;
   PLAYER.fly = false; PLAYER.flyHoldUp = false; PLAYER.lastJumpTap = 0;
   PLAYER.crouching = false; PLAYER.crouchHold = false; PLAYER.crouchToggle = false;
+  PLAYER.lastSprintTap = 0;
+  applyDefaultSprint();   // 重开 / 回到校门时按「默认疾跑」设置恢复（默认关闭）
   document.body.classList.remove('climbing', 'flying');
   updateHudClimb();
 }
@@ -164,6 +167,7 @@ function returnToStart() {
   PLAYER.vy = 0; PLAYER.vx = 0; PLAYER.vz = 0;
   PLAYER.keys = {}; PLAYER.joy.x = 0; PLAYER.joy.y = 0; PLAYER.joy.active = false; PLAYER.joy.pointerId = null;
   PLAYER.lookTouchId = null; PLAYER.dragging = false; PLAYER.crouching = false; PLAYER.crouchHold = false; PLAYER.crouchToggle = false;
+  applyDefaultSprint();
   stopHoldAttack(); stopHoldPlace();
   document.body.classList.remove('started', 'game-over', 'photo-mode', 'ui-edit', 'climbing', 'flying', 'modal-open');
   const hud = $('#hud'); if (hud) { hud.classList.remove('visible'); hud.setAttribute('aria-hidden', 'true'); }
@@ -224,7 +228,7 @@ const UI_DRAG = { on: false, sel: null, key: null, sx: 0, sy: 0, lx0: 0, ly0: 0,
 const UI_LABELS = { joystick: '摇杆', jump: '跳跃', crouch: '蹲下 / 向下飞', dodge: '闪身步', attack: '攻击', pickup: '拾取', place: '放置', hotbar: '快捷栏 + 背包', env: '天气按钮', hudtop: '右上角按钮', keyhints: '按键提示', pvp: '生命血条' };
 function uiDragTargets() {
   return [
-    ['joystick', '#touch-controls .joystick-zone'], ['jump', '#btn-jump'], ['crouch', '#btn-crouch'], ['dodge', '#btn-dodge'],
+    ['joystick', '#touch-controls .joystick-zone'], ['jump', '#btn-jump'], ['crouch', '#btn-crouch'], ['sprint', '#btn-sprint'], ['dodge', '#btn-dodge'],
     ['attack', '#btn-attack'], ['pickup', '#btn-pickup'], ['place', '#btn-place'],
     ['hotbar', '#hotbar'], ['env', '#btn-env'], ['hudtop', '#hud .hud-top-actions'],
     ['keyhints', '#key-hints'], ['pvp', '#pvp-hud']
@@ -423,6 +427,12 @@ function bindInput() {
     }
     PLAYER.keys[e.code] = true;
     if (e.code === 'Space' && !e.repeat) { handleJumpPress(); }
+    // 电脑端：双击 W 切换疾跑开 / 关（和手机「疾跑」按钮一样是开关，不用一直按着）
+    if ((e.code === 'KeyW' || e.code === 'ArrowUp') && !e.repeat) {
+      const nowT = performance.now() / 1000;
+      if (nowT - (PLAYER.lastSprintTap || -9) < 0.3) setSprintToggle(!PLAYER.sprintToggle);
+      PLAYER.lastSprintTap = nowT;
+    }
   });
   window.addEventListener('keyup', e => { PLAYER.keys[e.code] = false; });
   // 电脑端：鼠标滚轮切换快捷栏（跳过空格；在设置/背包/拍照/摆放控件时不触发）
@@ -559,8 +569,16 @@ function bindInput() {
     });
     crouchBtn.addEventListener('pointerup', endCrouch); crouchBtn.addEventListener('pointercancel', endCrouch); crouchBtn.addEventListener('lostpointercapture', endCrouch);
   }
-  // 疾跑已改为全程自动开启；旧按钮若仍存在则只做显示，不再切换
-  if (sprintBtn) { sprintBtn.classList.add('on'); sprintBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); }); }
+  // 疾跑：用户要求默认关闭（走路速度），手机点右下「疾跑」按钮 / 电脑双击 W 切换开 / 关；
+  // 设置里的「默认疾跑」可以让每次进校园时直接就是疾跑状态
+  if (sprintBtn) {
+    sprintBtn.addEventListener('pointerdown', e => {
+      if (!PLAYER.started || GAME.over) return;
+      e.preventDefault(); e.stopPropagation();
+      setSprintToggle(!PLAYER.sprintToggle);
+      sprintBtn.classList.add('pressed'); setTimeout(() => sprintBtn.classList.remove('pressed'), 130);
+    });
+  }
   // 互动按钮（电脑 / 手机通用）
   const bindTool = (sel, fn, hold = false) => {
     const b = $(sel); if (!b) return;
@@ -647,8 +665,9 @@ function currentInput() {
   }
   const len = Math.hypot(f, s);
   if (len > 1) { f /= len; s /= len; }
-  // 用户要求：手机端和电脑端都自动疾跑（不再需要 Shift 或疾跑按钮）
-  sprint = true;
+  // 疾跑默认关闭（走路 3.65m/s，和我的世界一样）：开着疾跑开关（手机「疾跑」按钮 / 电脑双击 W）
+  // 并且正在往前走时才疾跑；往后走 / 横着走 / 蹲下时都不算疾跑
+  sprint = !!PLAYER.sprintToggle && f > 0.1;
   // 蹲下 / 向下飞：电脑按住 Shift（左右都行）；手机「蹲下」按钮是点一下切换（一直蹲着，直到再点一次 / 跳跃），
   // 飞行时则是按住「向下飞」
   const crouch = !!(PLAYER.keys.ShiftLeft || PLAYER.keys.ShiftRight || PLAYER.crouchHold || PLAYER.crouchToggle);
@@ -736,8 +755,9 @@ function updatePlayerPhysics(dt, input) {
     }
   }
 
-  // 蹲下：只有站在地面（非攀爬、非飞行）并按住蹲下键时生效，走得慢、镜头压低
-  PLAYER.crouching = !!input.crouch && PLAYER.onGround && PLAYER.state === 'walk';
+  // 蹲下：按住 Shift / 手机「蹲下」开着就生效（走得慢、镜头压低）。
+  // 跳起来不会取消蹲下：空中仍然保持蹲下的镜头高度和速度，落地后继续蹲着（再按一次蹲下键 / 松开 Shift 才站起来）。
+  PLAYER.crouching = !!input.crouch && PLAYER.state === 'walk';
   // 和《我的世界》一样：按住跳跃键（电脑空格 / 手机「跳跃」按钮）不松开时，一落地就自动再跳一次，
   // 松开立刻停。方向键 / 摇杆照常控制落点，飞行、攀爬、PVP 击倒 / 结束状态不受影响。
   if (PLAYER.onGround && PLAYER.state === 'walk' && (PLAYER.keys.Space || PLAYER.flyHoldUp) && !GAME.over && !PLAYER.paused) {
@@ -792,15 +812,25 @@ function updatePlayerPhysics(dt, input) {
   if (PLAYER.y < -12 || Math.abs(PLAYER.x) > 120 || PLAYER.z > 210 || PLAYER.z < -140) resetPlayer();
 }
 
+/** 疾跑开关（手机右下「疾跑」按钮 / 电脑双击 W / 设置里的「默认疾跑」都会调用） */
+function setSprintToggle(on) {
+  PLAYER.sprintToggle = !!on;
+  const b = $('#btn-sprint');
+  if (b) { b.classList.toggle('on', PLAYER.sprintToggle); b.setAttribute('aria-pressed', PLAYER.sprintToggle ? 'true' : 'false'); }
+  if (typeof updateSprintUI === 'function') updateSprintUI();
+}
+/** 进入校园 / 重新开始时：按设置里的「默认疾跑」决定初始疾跑状态（默认关闭） */
+function applyDefaultSprint() {
+  setSprintToggle(typeof APP_SETTINGS !== 'undefined' && !!APP_SETTINGS.defaultSprint);
+}
+
 function tryJump() {
   if (!PLAYER.started || PLAYER.paused) return;
-  if (PLAYER.crouchToggle) { PLAYER.crouchToggle = false; const cb = $('#btn-crouch'); if (cb) cb.classList.remove('on'); }   // 跳跃起身（调试接口 tryJump 也生效）
   if (PLAYER.state === 'climb') { exitClimbJump(); return; }
   if (PLAYER.onGround) {
     // 跳跃高度约 1.25 格（和我的世界一样）：跳到最高点时碰撞箱能离开 1m 方块，可以在脚下放方块
+    // 起跳不取消蹲下：蹲下状态（手机「蹲下」按钮的高亮 / Shift）保留到落地以后
     PLAYER.vy = 7.0; PLAYER.onGround = false;
-    PLAYER.crouchToggle = false; PLAYER.crouchHold = false;
-    const cb = $('#btn-crouch'); if (cb) cb.classList.remove('on');
     if (typeof spawnSplash === 'function' && ENV.current.wetness > 0.5 && PLAYER.y < 0.2 && puddleAt(PLAYER.x, PLAYER.z)) spawnSplash(PLAYER.x, PLAYER.y + 0.05, PLAYER.z, 0.6, 4);
   }
 }
@@ -824,11 +854,7 @@ function setFlight(on, silent = false) {
 }
 function handleJumpPress() {
   if (!PLAYER.started || PLAYER.paused || GAME.over) return;
-  // 跳跃会取消手机端「蹲下」按钮的持续蹲下状态（也取消按住式的蹲下），和我的世界一样：跳起来就站起来
-  if (PLAYER.crouchToggle || PLAYER.crouchHold) {
-    PLAYER.crouchToggle = false; PLAYER.crouchHold = false;
-    const cb = $('#btn-crouch'); if (cb) cb.classList.remove('on');
-  }
+  // 跳跃不再取消蹲下（用户要求）：蹲着跳起来后仍然是蹲下的状态，落地继续蹲着
   const now = performance.now() / 1000;
   const dbl = now - (PLAYER.lastJumpTap || -9) < 0.32;
   if (GAME.pvp) { PLAYER.lastJumpTap = now; tryJump(); return; }      // PVP 不能飞
