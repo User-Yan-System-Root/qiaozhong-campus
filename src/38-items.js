@@ -1075,7 +1075,9 @@ function doAttack() {
       const speed = def.speed;
       const rad = sel.kind === 'volleyball' ? VOLLEY.diameter / 2 : (def.radius || 0.1);
       const off = Math.max(0.5, rad + 0.25);
-      const origin = new THREE.Vector3(o.x + d.x * off, o.y + d.y * off - 0.1, o.z + d.z * off);
+      // 生成点严格落在准星射线上（以前 y 方向多减了 0.1，球心比瞄准线低 10cm，
+      // 排球看起来就会偏在准星下面 —— 直飞的球应当正好从准星中心出去）
+      const origin = new THREE.Vector3(o.x + d.x * off, o.y + d.y * off, o.z + d.z * off);
       spawnProjectile(sel.kind, origin, { x: d.x * speed, y: d.y * speed, z: d.z * speed });
       ITEM_WORLD.cd = now + (holdFiring ? (def.holdCd || 0.1) : (def.cd || 0.42));
       playSwingSound(bat);
@@ -1113,7 +1115,8 @@ function doAttack() {
         for (const list of [INV.hotbar, INV.bag]) { let done = false; for (const sl of list) { if (sl && sl.kind === ballKind) { sl.count--; if (sl.count <= 0) { const idx = list.indexOf(sl); list[idx] = null; } done = true; break; } } if (done) break; }
         invRefreshUI();
         const speed = bdef.speed * (bdef.noGravity ? 1.0 : 1.5);
-        const origin = new THREE.Vector3(o.x + d.x * 0.7, o.y + d.y * 0.7 - 0.1, o.z + d.z * 0.7);
+        // 直飞的球（排球）生成点同样严格落在准星射线上；有重力的球保留原来的小下偏（抛出去会走弧线）
+        const origin = new THREE.Vector3(o.x + d.x * 0.7, o.y + d.y * 0.7 - (bdef.noGravity ? 0 : 0.1), o.z + d.z * 0.7);
         spawnProjectile(ballKind, origin, { x: d.x * speed, y: d.y * speed + (bdef.noGravity ? 0 : 2.8), z: d.z * speed });
         result.ball = ballKind; result.type = 'ball'; result.batHit = true;
         playHitSound('throw');

@@ -5,8 +5,8 @@ let lastFrameTime = 0;
 let bootDone = false;
 
 function setLoader(progress, text) {
-  const bar = $('#loader-progress'), st = $('#loader-status');
-  if (bar) bar.style.width = Math.round(progress) + '%';
+  const pct = $('#loader-pct'), st = $('#loader-status');
+  if (pct) pct.textContent = Math.round(progress) + '%';
   if (st && text) st.textContent = text;
 }
 async function stage(progress, text) {
@@ -141,11 +141,13 @@ async function boot() {
 
   await stage(6, '正在初始化渲染器…');
   initRenderer();
+  await nextFrame();
   if (typeof applyRenderDistance === 'function') applyRenderDistance(APP_SETTINGS.renderDistance, false);
   // 没有硬件加速（软件 WebGL）时不再用均衡/电影档：直接流畅 + 低分辨率 + 帧率上限
   if (ENV.softwareGL && !qQuality) { initialQuality = 'low'; ENV.quality = 'low'; }
   await stage(12, '正在生成校园材质与贴图…');
   initTextures();
+  await nextFrame();
   initMaterials();
   await stage(22, '正在铺设道路、广场与花坛…');
   buildGround();
@@ -153,7 +155,9 @@ async function boot() {
   buildEntranceCanopy();
   await stage(30, '正在建造启明楼与天文台…');
   buildFrontShell();
+  await nextFrame();
   buildFrontGround();
+  await nextFrame();
   buildDestructibleBlocks();
   await stage(44, '正在布置教室、走廊与大厅…');
   buildRearShell();
@@ -161,18 +165,22 @@ async function boot() {
   buildLibraryInterior();
   await stage(56, '正在建造行知楼、图书馆、艺术馆与地下体育馆…');
   buildGymShell();
+  await nextFrame();
   buildGymInterior();
+  await nextFrame();
   buildSkybridge();
   await stage(68, '正在种植燕晗山的树与庭院里的花…');
   buildLandscape();
+  await nextFrame();
   buildPeople();
-  if (typeof buildPlayground === 'function') buildPlayground();
+  if (typeof buildPlayground === 'function') { buildPlayground(); await nextFrame(); }
   await stage(80, '正在准备天气、雪地与积水…');
   initWeather();
   await stage(84, '正在合并静态几何体，减少绘制开销…');
   batchStaticScene();
   await stage(85, '正在布置棒球棍、球与王警卫…');
   buildItems();
+  await nextFrame();
   buildGuards();
   if (typeof buildGirl === 'function') buildGirl();
   await stage(86, '正在编译着色器…');

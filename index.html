@@ -70,11 +70,22 @@ svg { display: block; }
 @keyframes emblem-in { from { opacity: 0; transform: translateY(12px) scale(0.92); } to { opacity: 1; transform: none; } }
 .loader-kicker { color: var(--gold); letter-spacing: 0.38em; font-size: 11px; text-transform: uppercase; margin-bottom: 14px; padding-left: 0.38em; }
 .loader-title { font-family: var(--serif); font-weight: 700; font-size: clamp(26px, 4.6vw, 40px); letter-spacing: 0.06em; margin: 0 0 12px; color: #fbf5e5; text-shadow: 0 2px 26px rgba(0,0,0,0.35); }
-.loader-sub { color: #cdd9d2; font-size: 14px; letter-spacing: 0.16em; margin-bottom: 34px; }
-.loader-bar { height: 2px; background: rgba(255,255,255,0.12); border-radius: 2px; overflow: hidden; width: min(380px, 80%); margin: 0 auto 12px; }
-.loader-bar i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #84c79e, var(--gold-strong)); border-radius: 2px; transition: width 0.35s ease; box-shadow: 0 0 14px rgba(255, 223, 158, 0.55); }
+.loader-dots { position: relative; width: 48px; height: 48px; margin: 0 auto 14px; }
+.loader-dots i { position: absolute; left: 0; top: 0; width: 5.250px; height: 5.250px; margin: -2.625px 0 0 -2.625px; border-radius: 50%; background: #fff; will-change: transform; animation: ld-d0 2.625s linear infinite; }
+.loader-dots i:nth-child(1) { animation-name: ld-d0; }
+.loader-dots i:nth-child(2) { animation-name: ld-d1; }
+.loader-dots i:nth-child(3) { animation-name: ld-d2; }
+.loader-dots i:nth-child(4) { animation-name: ld-d3; }
+.loader-dots i:nth-child(5) { animation-name: ld-d4; }
+.loader-dots i:nth-child(6) { animation-name: ld-d5; }
+@keyframes ld-d0 { 0.0000% { transform: translate(5.813px, 13.500px); } 8.3333% { transform: translate(37.640px, 31.875px); } 9.9206% { transform: translate(42.187px, 34.500px); } 50.0000% { transform: translate(42.187px, 34.500px); } 58.3333% { transform: translate(10.360px, 16.125px); } 59.9206% { transform: translate(5.813px, 13.500px); } 100.0000% { transform: translate(5.813px, 13.500px); } }
+@keyframes ld-d1 { 0.0000% { transform: translate(13.500px, 5.813px); } 8.3333% { transform: translate(13.500px, 5.813px); } 16.6667% { transform: translate(31.875px, 37.640px); } 18.2540% { transform: translate(34.500px, 42.187px); } 58.3333% { transform: translate(34.500px, 42.187px); } 66.6667% { transform: translate(16.125px, 10.360px); } 68.2540% { transform: translate(13.500px, 5.813px); } 100.0000% { transform: translate(13.500px, 5.813px); } }
+@keyframes ld-d2 { 0.0000% { transform: translate(24.000px, 3.000px); } 16.6667% { transform: translate(24.000px, 3.000px); } 25.0000% { transform: translate(24.000px, 39.750px); } 26.5873% { transform: translate(24.000px, 45.000px); } 66.6667% { transform: translate(24.000px, 45.000px); } 75.0000% { transform: translate(24.000px, 8.250px); } 76.5873% { transform: translate(24.000px, 3.000px); } 100.0000% { transform: translate(24.000px, 3.000px); } }
+@keyframes ld-d3 { 0.0000% { transform: translate(34.500px, 5.813px); } 25.0000% { transform: translate(34.500px, 5.813px); } 33.3333% { transform: translate(16.125px, 37.640px); } 34.9206% { transform: translate(13.500px, 42.187px); } 75.0000% { transform: translate(13.500px, 42.187px); } 83.3333% { transform: translate(31.875px, 10.360px); } 84.9206% { transform: translate(34.500px, 5.813px); } 100.0000% { transform: translate(34.500px, 5.813px); } }
+@keyframes ld-d4 { 0.0000% { transform: translate(42.187px, 13.500px); } 33.3333% { transform: translate(42.187px, 13.500px); } 41.6667% { transform: translate(10.360px, 31.875px); } 43.2540% { transform: translate(5.813px, 34.500px); } 83.3333% { transform: translate(5.813px, 34.500px); } 91.6667% { transform: translate(37.640px, 16.125px); } 93.2540% { transform: translate(42.187px, 13.500px); } 100.0000% { transform: translate(42.187px, 13.500px); } }
+@keyframes ld-d5 { 0.0000% { transform: translate(39.750px, 24.000px); } 1.5873% { transform: translate(45.000px, 24.000px); } 41.6667% { transform: translate(45.000px, 24.000px); } 50.0000% { transform: translate(8.250px, 24.000px); } 51.5873% { transform: translate(3.000px, 24.000px); } 91.6667% { transform: translate(3.000px, 24.000px); } 100.0000% { transform: translate(39.750px, 24.000px); } }
+.loader-pct { font-family: var(--sans); font-size: 32px; font-weight: 600; letter-spacing: 0.04em; line-height: 1.1; color: var(--gold-strong); font-variant-numeric: tabular-nums; margin-bottom: 12px; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.4); }
 .loader-status { font-size: 12px; color: #9fb3a9; letter-spacing: 0.08em; min-height: 18px; }
-.loader-credit { margin-top: 34px; font-size: 11px; color: #82968c; letter-spacing: 0.06em; }
 
 /* ---------- 开场画面 ---------- */
 #start {
@@ -834,10 +845,9 @@ body.flying #crosshair::after { border-color: rgba(130,205,255,0.9); box-shadow:
       <svg class="loader-emblem"><use href="#i-emblem"/></svg>
       <div class="loader-kicker">SHENZHEN · NANSHAN · OCT</div>
       <h1 class="loader-title">深圳市南山外国语学校（集团）华侨城中学</h1>
-      <div class="loader-sub">实时三维校园漫游</div>
-      <div class="loader-bar"><i id="loader-progress"></i></div>
+      <div class="loader-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="loader-pct" id="loader-pct">0%</div>
       <div class="loader-status" id="loader-status">正在唤醒校园…</div>
-      <div class="loader-credit">程序化生成的虚构三维校园 · 游戏化艺术创作</div>
     </div>
   </div>
 
@@ -8390,7 +8400,9 @@ function doAttack() {
       const speed = def.speed;
       const rad = sel.kind === 'volleyball' ? VOLLEY.diameter / 2 : (def.radius || 0.1);
       const off = Math.max(0.5, rad + 0.25);
-      const origin = new THREE.Vector3(o.x + d.x * off, o.y + d.y * off - 0.1, o.z + d.z * off);
+      // 生成点严格落在准星射线上（以前 y 方向多减了 0.1，球心比瞄准线低 10cm，
+      // 排球看起来就会偏在准星下面 —— 直飞的球应当正好从准星中心出去）
+      const origin = new THREE.Vector3(o.x + d.x * off, o.y + d.y * off, o.z + d.z * off);
       spawnProjectile(sel.kind, origin, { x: d.x * speed, y: d.y * speed, z: d.z * speed });
       ITEM_WORLD.cd = now + (holdFiring ? (def.holdCd || 0.1) : (def.cd || 0.42));
       playSwingSound(bat);
@@ -8428,7 +8440,8 @@ function doAttack() {
         for (const list of [INV.hotbar, INV.bag]) { let done = false; for (const sl of list) { if (sl && sl.kind === ballKind) { sl.count--; if (sl.count <= 0) { const idx = list.indexOf(sl); list[idx] = null; } done = true; break; } } if (done) break; }
         invRefreshUI();
         const speed = bdef.speed * (bdef.noGravity ? 1.0 : 1.5);
-        const origin = new THREE.Vector3(o.x + d.x * 0.7, o.y + d.y * 0.7 - 0.1, o.z + d.z * 0.7);
+        // 直飞的球（排球）生成点同样严格落在准星射线上；有重力的球保留原来的小下偏（抛出去会走弧线）
+        const origin = new THREE.Vector3(o.x + d.x * 0.7, o.y + d.y * 0.7 - (bdef.noGravity ? 0 : 0.1), o.z + d.z * 0.7);
         spawnProjectile(ballKind, origin, { x: d.x * speed, y: d.y * speed + (bdef.noGravity ? 0 : 2.8), z: d.z * speed });
         result.ball = ballKind; result.type = 'ball'; result.batHit = true;
         playHitSound('throw');
@@ -12959,8 +12972,8 @@ let lastFrameTime = 0;
 let bootDone = false;
 
 function setLoader(progress, text) {
-  const bar = $('#loader-progress'), st = $('#loader-status');
-  if (bar) bar.style.width = Math.round(progress) + '%';
+  const pct = $('#loader-pct'), st = $('#loader-status');
+  if (pct) pct.textContent = Math.round(progress) + '%';
   if (st && text) st.textContent = text;
 }
 async function stage(progress, text) {
@@ -13095,11 +13108,13 @@ async function boot() {
 
   await stage(6, '正在初始化渲染器…');
   initRenderer();
+  await nextFrame();
   if (typeof applyRenderDistance === 'function') applyRenderDistance(APP_SETTINGS.renderDistance, false);
   // 没有硬件加速（软件 WebGL）时不再用均衡/电影档：直接流畅 + 低分辨率 + 帧率上限
   if (ENV.softwareGL && !qQuality) { initialQuality = 'low'; ENV.quality = 'low'; }
   await stage(12, '正在生成校园材质与贴图…');
   initTextures();
+  await nextFrame();
   initMaterials();
   await stage(22, '正在铺设道路、广场与花坛…');
   buildGround();
@@ -13107,7 +13122,9 @@ async function boot() {
   buildEntranceCanopy();
   await stage(30, '正在建造启明楼与天文台…');
   buildFrontShell();
+  await nextFrame();
   buildFrontGround();
+  await nextFrame();
   buildDestructibleBlocks();
   await stage(44, '正在布置教室、走廊与大厅…');
   buildRearShell();
@@ -13115,18 +13132,22 @@ async function boot() {
   buildLibraryInterior();
   await stage(56, '正在建造行知楼、图书馆、艺术馆与地下体育馆…');
   buildGymShell();
+  await nextFrame();
   buildGymInterior();
+  await nextFrame();
   buildSkybridge();
   await stage(68, '正在种植燕晗山的树与庭院里的花…');
   buildLandscape();
+  await nextFrame();
   buildPeople();
-  if (typeof buildPlayground === 'function') buildPlayground();
+  if (typeof buildPlayground === 'function') { buildPlayground(); await nextFrame(); }
   await stage(80, '正在准备天气、雪地与积水…');
   initWeather();
   await stage(84, '正在合并静态几何体，减少绘制开销…');
   batchStaticScene();
   await stage(85, '正在布置棒球棍、球与王警卫…');
   buildItems();
+  await nextFrame();
   buildGuards();
   if (typeof buildGirl === 'function') buildGirl();
   await stage(86, '正在编译着色器…');
