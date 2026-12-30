@@ -409,6 +409,7 @@ function buildClassroom(room) {
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.42, 8), MAT.metal); stem.position.y = 0.25; chair.add(stem);
     const base = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.3, 0.04, 14), MAT.metal); base.position.y = 0.05; chair.add(base);
     chair.position.set(tx + 0.72, 0.05, zc); chair.rotation.y = 0; scene.add(chair);
+    addSeat(tx + 0.72, 0.56, zc, Math.PI / 2, 0.05, 'chair');     // 教师椅可坐（面朝讲台 / 黑板）
     // 显示器（面向教师）
     const mon = makeBox(0.045, 0.38, 0.6, tx + 0.14, 1.36, zc - 0.35, MAT.black); scene.add(mon);
     const monStand = makeBox(0.14, 0.22, 0.14, tx + 0.14, 1.13, zc - 0.35, MAT.metal); scene.add(monStand);
@@ -455,6 +456,7 @@ function buildClassroom(room) {
           accum.books.color = true;
         }
         chairsForStudents.push({ x: cx - 0.02, z, row: ri, col: ci, side: s });
+        addSeat(cx, 0.47, z, Math.PI / 2, 0, 'chair');     // 学生椅可坐（面朝黑板）
       }
       // 整组课桌椅碰撞
       addCollider(rowX - 0.3, rowX + 0.86, 0, 0.98, pairZ - 0.7, pairZ + 0.7, { tag: 'desk' });

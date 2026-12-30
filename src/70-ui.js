@@ -329,8 +329,7 @@ function togglePhotoMode(force) {
   document.body.classList.toggle('photo-mode', on);
   if (on) {
     closeAllModals();
-    if (typeof showToast === 'function') showToast('拍照模式：按 H 恢复界面', 'info');
-  } else if (typeof showToast === 'function') showToast('已恢复界面', 'info');
+  }
 }
 
 /* ------------------------------ 小地图 ------------------------------ */
@@ -476,10 +475,10 @@ function teleportToWaypoint(id) {
   PLAYER.vx = 0; PLAYER.vy = 0; PLAYER.vz = 0; PLAYER.onGround = true;
   PLAYER.camY = PLAYER.y + PLAYER.eye; PLAYER.bobAmt = 0; PLAYER.walkDist = 0;
   PLAYER.crouching = false; PLAYER.flyHoldUp = false; PLAYER.lastJumpTap = 0;
+  PLAYER.seated = false; PLAYER.seat = null; document.body.classList.remove('seated');
   if (typeof updatePlaceName === 'function') updatePlaceName(true);
   if (typeof updateZoneVisibility === 'function') updateZoneVisibility();
   if (typeof updateRenderDistanceVisibility === 'function') updateRenderDistanceVisibility();
-  if (typeof showToast === 'function') showToast('已传送到 · ' + w.name, 'place');
   return true;
 }
 
@@ -564,15 +563,12 @@ function initUI() {
   $$('#quality-seg button').forEach(b => b.addEventListener('click', () => {
     if (typeof ADAPT !== 'undefined') ADAPT.scale = 1;
     applyQuality(b.dataset.quality); APP_SETTINGS.quality = ENV.quality; saveSettings(); updateQualityUI();
-    showToast(`画质已切换为 · ${b.textContent}`, 'info');
   }));
   $$('#rd-seg button').forEach(b => b.addEventListener('click', () => {
     if (typeof applyRenderDistance === 'function') applyRenderDistance(Number(b.dataset.rd), true);
-    showToast(`渲染区块已设为 · ${b.dataset.rd} 块`, 'info');
   }));
   $$('#controls-seg button').forEach(b => b.addEventListener('click', () => {
     PLAYER.controlPref = b.dataset.controls; APP_SETTINGS.controls = b.dataset.controls; saveSettings(); applyMode(); updateControlsUI();
-    showToast('操作方式 · ' + b.textContent, 'info');
   }));
   // 视角灵敏度：设置页按钮 → 专门页面；滑杆实时生效，点击大号百分比数字可直接输入
   updateSensUI();
@@ -581,14 +577,14 @@ function initUI() {
   const sensRange = $('#sens-range');
   if (sensRange) sensRange.addEventListener('input', () => setSensitivityPct(Number(sensRange.value)));
   const sensReset = $('#sens-reset');
-  if (sensReset) sensReset.addEventListener('click', () => { setSensitivityPct(100); showToast('视角灵敏度已恢复 100%', 'info'); });
+  if (sensReset) sensReset.addEventListener('click', () => { setSensitivityPct(100); });
   const sensValueBtn = $('#sens-value-btn'), sensInput = $('#sens-input'), sensPct = $('#sens-pct');
   const closeSensInput = () => { if (!sensInput || sensInput.hidden) return; sensInput.hidden = true; if (sensValueBtn) sensValueBtn.hidden = false; updateSensUI(); };
   const commitSensInput = () => {
     if (!sensInput || sensInput.hidden) return;
     const raw = String(sensInput.value).trim();
     const v = Number(raw);
-    if (raw !== '' && isFinite(v)) { setSensitivityPct(v); showToast('视角灵敏度 · ' + Math.round(APP_SETTINGS.sensitivity * 100) + '%', 'info'); }
+    if (raw !== '' && isFinite(v)) { setSensitivityPct(v); }
     sensInput.hidden = true; if (sensValueBtn) sensValueBtn.hidden = false; updateSensUI();
   };
   if (sensValueBtn && sensInput) {
@@ -611,7 +607,6 @@ function initUI() {
     APP_SETTINGS.audio = !APP_SETTINGS.audio; saveSettings();
     if (SOUND === null) initAudio();
     setAudioEnabled(APP_SETTINGS.audio); updateAudioUI();
-    showToast(APP_SETTINGS.audio ? '环境音已开启' : '环境音已关闭', 'info');
   });
   $('#bob-toggle').addEventListener('click', () => {
     PLAYER.bobEnabled = !PLAYER.bobEnabled; APP_SETTINGS.bob = PLAYER.bobEnabled; saveSettings(); updateBobUI();
@@ -639,13 +634,11 @@ function initUI() {
     APP_SETTINGS.enhance = true; saveSettings(); updateEnhanceUI();
     closeAllModals(true);
     if (typeof resetGirl === 'function') resetGirl();
-    if (typeof showToast === 'function') showToast('增强已开启', 'info');
   });
   const fpsToggle = $('#fps-toggle');
   if (fpsToggle) fpsToggle.addEventListener('click', () => {
     APP_SETTINGS.uncapped = !APP_SETTINGS.uncapped; saveSettings(); updateFpsUI(); updateQualityUI();
     if (typeof PERF !== 'undefined') PERF.nextRenderAt = 0;
-    showToast(APP_SETTINGS.uncapped ? '已开启不限帧' : '已恢复按画质限帧', 'info');
   });
   // 默认疾跑：关（默认）= 进校园时走路速度，需要点「疾跑」按钮 / 双击 W 才疾跑；开 = 进校园时就是疾跑状态
   const sprintDefaultToggle = $('#sprint-default-toggle');
@@ -653,7 +646,6 @@ function initUI() {
     APP_SETTINGS.defaultSprint = !APP_SETTINGS.defaultSprint; saveSettings();
     if (typeof setSprintToggle === 'function') setSprintToggle(APP_SETTINGS.defaultSprint);
     updateSprintUI();
-    showToast(APP_SETTINGS.defaultSprint ? '已开启默认疾跑 · 进校园时自动疾跑' : '已关闭默认疾跑 · 进校园时走路速度', 'info');
   });
   const volleyRange = $('#volley-range');
   if (volleyRange) volleyRange.addEventListener('input', () => {
@@ -670,14 +662,12 @@ function initUI() {
   const uiReset = $('#btn-ui-reset');
   if (uiReset) uiReset.addEventListener('click', () => {
     if (typeof resetUiLayout === 'function') resetUiLayout();
-    if (typeof showToast === 'function') showToast('控件位置和大小已重置', 'info');
   });
   const layoutDone = $('#layout-done');
   if (layoutDone) layoutDone.addEventListener('click', () => { if (typeof exitUiEdit === 'function') exitUiEdit(); });
   const layoutReset = $('#layout-reset');
   if (layoutReset) layoutReset.addEventListener('click', () => {
     if (typeof resetUiLayout === 'function') resetUiLayout();
-    if (typeof showToast === 'function') showToast('控件位置和大小已重置', 'info');
   });
   const layoutScale = $('#layout-scale');
   if (layoutScale) layoutScale.addEventListener('input', () => {
@@ -712,7 +702,7 @@ function initUI() {
   $('#btn-screenshot').addEventListener('click', saveScreenshot);
   $('#btn-photo-mode').addEventListener('click', () => { closeModal('modal-settings'); togglePhotoMode(true); });
   $('#btn-restart').addEventListener('click', () => restartGame());
-  $('#btn-reset').addEventListener('click', () => { resetPlayer(); closeModal('modal-settings'); showToast('已回到校门', 'info'); });
+  $('#btn-reset').addEventListener('click', () => { resetPlayer(); closeModal('modal-settings'); });
   $('#photo-exit').addEventListener('click', () => togglePhotoMode(false));
   // 画布/界面点击音效
   window.addEventListener('pointerdown', e => { if (PLAYER.started && SOUND && SOUND.enabled && e.target instanceof Element && (e.target.closest('button') || e.target.closest('[data-close]'))) clickSound(); }, true);
@@ -723,9 +713,8 @@ function toggleFullscreen() {
   try {
     if (!document.fullscreenElement) {
       (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)?.call(document.documentElement).catch?.(() => { });
-      if (typeof showToast === 'function') showToast('已进入全屏 · 再按一次退出', 'info');
     } else document.exitFullscreen();
-  } catch (e) { if (typeof showToast === 'function') showToast('当前浏览器不允许全屏', 'info'); }
+  } catch (e) { }
 }
 
 function clickSound() {

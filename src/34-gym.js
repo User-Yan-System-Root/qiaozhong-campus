@@ -321,7 +321,7 @@ function buildGymInterior() {
           const seat = makeBox(0.42, 0.05, 0.42, cx, 0.46, sz, MAT.black); scene.add(seat);
           const back = makeBox(0.05, 0.42, 0.42, cx + 0.2, 0.75, sz, MAT.black); scene.add(back);
           for (const dz of [-0.17, 0.17]) { const leg = makeBox(0.035, 0.44, 0.035, cx + 0.02, 0.23, sz + dz, MAT.metal); scene.add(leg); }
-          if (skipSeats.has(seatIndex)) { seatIndex++; continue; }
+          if (skipSeats.has(seatIndex)) { addSeat(cx, 0.49, sz, Math.PI / 2, 0.05, 'meeting'); seatIndex++; continue; }
           seatIndex++;
           const g = new THREE.Group();
           const figure = makeSeatedFigureMesh(seatAccents[(ri + ti + k) % seatAccents.length], ri * 100 + ti * 10 + k + 7);

@@ -309,7 +309,6 @@ function updateAdaptiveQuality(now) {
       // 分辨率已经降到最低仍不流畅：自动切到「流畅」（关泛光与阴影），避免显卡一直跑满
       ADAPT.scale = 1; ADAPT.lowCount = 0;
       applyQuality('low'); APP_SETTINGS.quality = 'low'; saveSettings();
-      if (typeof showToast === 'function') showToast('已自动切换到「流畅」画质', 'info');
     }
   } else if (fps > highT) {
     ADAPT.lowCount = 0; ADAPT.highCount++;
@@ -343,7 +342,6 @@ function applyQuality(level) {
 
 /* ------------------------------ 截图 ------------------------------ */
 function saveScreenshot() {
-  if (typeof showToast === 'function') showToast('正在保存当前画面…', 'info');
   try {
     renderFrame(0, performance.now() / 1000);
     const url = canvas.toDataURL('image/png');
@@ -352,8 +350,6 @@ function saveScreenshot() {
     const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}`;
     a.href = url; a.download = `侨中校园-${PLAYER.placeName.replace(/[\\/:*?"<>| ]/g, '')}-${stamp}.png`;
     document.body.appendChild(a); a.click(); a.remove();
-    if (typeof showToast === 'function') showToast('截图已保存到本机', 'info');
   } catch (err) {
-    if (typeof showToast === 'function') showToast('截图保存失败：' + err.message, 'info');
   }
 }

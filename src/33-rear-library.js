@@ -318,6 +318,7 @@ function addReadingChairSet(cx, cz, len, depth) {
     add(seats.back, x, 0.74, z + backSide * 0.2, 0.42, 0.4, 0.045);
     add(seats.frame, x - 0.19, 0.22, z, 0.035, 0.42, 0.36);
     add(seats.frame, x + 0.19, 0.22, z, 0.035, 0.42, 0.36);
+    addSeat(x, 0.47, z, rot, 0.05, 'chair');     // 可坐（右键）
   }
   return chairPositions;
 }
@@ -424,6 +425,7 @@ function buildLibraryInterior() {
     }
     sofa.position.set(-21.25, 0.05, -9.4); scene.add(sofa);
     addCollider(-22.0, -20.6, 0, 1.15, -10.65, -8.15, { tag: 'sofa' });
+    for (const dz of [-0.65, 0, 0.65]) addSeat(-21.09, 0.72, -9.4 + dz, -Math.PI / 2, 0.05, 'sofa');   // 沙发可坐（面朝东）
     // 圆形茶几
     const table = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.06, 30), MAT.woodLight); table.position.set(-19.35, 0.47, -9.4); table.castShadow = true; scene.add(table);
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 0.42, 12), MAT.metal); stem.position.set(-19.35, 0.24, -9.4); scene.add(stem);
@@ -439,6 +441,7 @@ function buildLibraryInterior() {
       for (const s of [-1, 1]) { const arm = makeBox(0.14, 0.55, 0.72, s * 0.36, 0.5, 0, mat); chair.add(arm); }
       chair.position.set(cx, 0.05, cz); chair.rotation.y = rot; scene.add(chair);
       addCollider(cx - 0.48, cx + 0.48, 0, 1.15, cz - 0.48, cz + 0.48, { tag: 'armchair' });
+      addSeat(cx, 0.61, cz, rot, 0.05, 'armchair');     // 单人沙发椅可坐
     }
     // 落地灯
     const floorLamp = makeFloorLamp(-21.55, 0.05, -11.85); scene.add(floorLamp);
@@ -467,6 +470,7 @@ function buildLibraryInterior() {
     const bench = makeBox(2.6, 0.42, 0.55, x, 0.25, -16.25, MAT.wood); bench.castShadow = true; scene.add(bench);
     const cushion = makeBox(2.4, 0.14, 0.46, x, 0.52, -16.2, seatMat2); scene.add(cushion);
     addCollider(x - 1.35, x + 1.35, 0, 0.6, -16.55, -15.95, { tag: 'window-seat' });
+    for (const dx of [-0.8, 0, 0.8]) addSeat(x + dx, 0.59, -16.2, Math.PI, 0.05, 'window-seat');   // 窗边坐垫可坐（面朝室内）
   }
 
   // 吊灯（桌上方）

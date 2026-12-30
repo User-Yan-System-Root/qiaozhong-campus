@@ -106,6 +106,14 @@ if (slim) {
   html = html.replace('</body>', slimNotice + '\n</body>');
 }
 
+// 载入画面「正在从GitHub获取资源 xMB/yMB」：把最终文档总字符数写进早期脚本（下载进度 = 已解析长度 / 总长度）。
+// 用 8 位补零占位 __TOT8__（8 个字符），替换后长度不变，所以 TOTAL 仍然等于最终文件长度。
+{
+  const pad8 = (n) => String(Math.max(0, Math.round(n))).padStart(8, '0');
+  html = html.replace('__TOT8__', pad8(html.length));
+  console.log(`loader download meter: totalChars=${html.length} (${(html.length / 1048576).toFixed(2)}MB)`);
+}
+
 const stamp = new Date();
 const iso = stamp.toISOString();
 const out = path.join(ROOT, 'index.html');

@@ -99,6 +99,34 @@
       <div class="loader-status" id="loader-status">正在唤醒校园…</div>
     </div>
   </div>
+  <script>
+  /* 下载进度：这个单文件是从 GitHub Pages 拉下来的，慢的时候浏览器要先收完整个 HTML 才能跑后面的 3D 引擎与游戏脚本。
+     这里在解析早期就读取「已经解析到的文档长度 / 文档总长度」，把进度条先推到最多 10%，状态文字显示 已下载/总大小 MB；
+     下载完成、主程序 boot() 开始时调用 __LOADER_DL__.stop()，之后由主程序把进度从 10% 推到 100%。 */
+  (function () {
+    var pctEl = document.getElementById('loader-pct'), stEl = document.getElementById('loader-status');
+    if (!pctEl || !stEl || !window.setInterval) return;
+    var TOTAL = +"__TOT8__";
+    var fileProto = location.protocol === 'file:';
+    var stopped = false, timer = 0;
+    function received() {
+      // outerHTML 的长度会随着 HTML 流式到达而增长（包含正在接收的内联 <script> 文本），等于已经收到的字符数
+      try { return document.documentElement ? document.documentElement.outerHTML.length : 0; } catch (e) { return 0; }
+    }
+    function mb(v) { return (v / 1048576).toFixed(2) + 'MB'; }
+    function render() {
+      if (stopped) return;
+      var got = Math.min(received(), TOTAL);
+      var frac = TOTAL > 0 ? got / TOTAL : 1;
+      pctEl.textContent = Math.min(10, Math.round(frac * 10)) + '%';
+      if (!fileProto) stEl.textContent = '正在从GitHub获取资源 ' + mb(got) + '/' + mb(TOTAL);
+      if (frac >= 1) { stopped = true; clearInterval(timer); }
+    }
+    render();
+    timer = setInterval(render, 150);
+    window.__LOADER_DL__ = { stop: function () { stopped = true; clearInterval(timer); } };
+  })();
+  </script>
 
   <!-- 开场 -->
   <section id="start" class="hidden" aria-label="开始漫游">
@@ -286,6 +314,7 @@
           <h3><span class="tut-k">04</span>攻击 · 拾取 · 放置</h3>
           <p><b>电脑</b>：<span class="tut-key">左键</span> 攻击 / 扔出，<span class="tut-key">右键</span> 对准物品拾取，手里有东西时则放到准星处。</p>
           <p><b>手机</b>：右下「攻击」「拾取」「放置」三个按钮。</p>
+          <p><b>坐椅子</b>：准星对着椅子 / 长椅 / 沙发按 <span class="tut-key">右键</span>（手机点「放置」）就能坐上去，镜头降到坐着的高度，坐着时不能走动但可以随意转视角；按 <span class="tut-key">空格</span> / 「跳跃」站起来（再按一次右键也会站起来）。</p>
           <p><b>方块（橡木木板 / 白色羊毛，像我的世界一样）</b>：<span class="tut-key">右键</span>（手机点「放置」）对准任何一格的表面，就会贴在准星所指的那个面旁边放下一个 1m 方块（最远约 4.5 格；只认准星正对着的最近那个面，那一格被占住就放不了，不会跑到别处去）；<b>按住</b>右键 / 「放置」可以连续放。放置唯一的限制是方块不能和你自己的碰撞箱重叠：<b>跳起来的瞬间碰撞箱离开地面，可以在脚下放方块搭高</b>。<b>长按左键</b>（手机长按「攻击」）对准放下的方块约 0.45 秒就能把它挖掉，任何手持物品都可以挖，<b>PVP 模式同样能放、能挖</b>。快捷栏 / 背包里都有无限数量的两种方块。</p>
           <p><b>球类反弹</b>：棒球、篮球、足球、羽毛球撞到墙、围栏、屋顶、方块或地面都会<b>反弹</b>，每次碰撞损耗一点能量，越弹越低直到停下；<b>排球永远保持原速、完全不衰减</b>。撞到人 / NPC 的碰撞箱才会停下或转向（并造成伤害）。</p>
           <p>伤害：空手 <b>1</b> 点，棒球棍 / 羽毛球拍 <b>7</b> 点，投出的棒球 / 篮球 / 足球 / 排球 <b>7</b> 点（羽毛球 3 点）。同学 20 点生命，不显示血条，被打倒后不会复活（只有重新开始才会恢复）；警卫也一样，倒一个少一个。</p>

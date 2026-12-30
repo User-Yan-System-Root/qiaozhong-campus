@@ -6,7 +6,8 @@ let bootDone = false;
 
 function setLoader(progress, text) {
   const pct = $('#loader-pct'), st = $('#loader-status');
-  if (pct) pct.textContent = Math.round(progress) + '%';
+  // 0–10% 留给「从 GitHub 下载 HTML」阶段（见 index.template.html 里的早期脚本），主程序启动阶段占 10%–100%
+  if (pct) pct.textContent = Math.round(10 + progress * 0.9) + '%';
   if (st && text) st.textContent = text;
 }
 async function stage(progress, text) {
@@ -126,6 +127,8 @@ function showFatal(err) {
 }
 
 async function boot() {
+  // 文档已经下完（后面的脚本开始执行了）：停掉下载进度跟踪，交给下面的启动进度（10% → 100%）
+  if (window.__LOADER_DL__) { try { window.__LOADER_DL__.stop(); } catch (e) { } }
   const q = new URLSearchParams(location.search);
   PLAYER.testMode = q.get('test') === '1' || q.get('nolock') === '1';
   if (q.get('pvp') === '1') GAME.pvp = true;

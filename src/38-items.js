@@ -554,7 +554,6 @@ function damagePlayerHearts(n = 1) {
   if (!GAME.pvp || GAME.over) return false;
   const now = performance.now() / 1000;
   if (PLAYER.dodgeUntil > now) {
-    if (typeof showToast === 'function') showToast('闪身步！躲开了', 'ok');
     return false;
   }
   let left = n;
@@ -579,7 +578,6 @@ function tryDodge() {
     PLAYER.x += (-sy * inp.f + cy * inp.s) * 0.55;
     PLAYER.z += (-cy * inp.f - sy * inp.s) * 0.55;
   }
-  if (typeof showToast === 'function') showToast('闪身步！', 'ok');
   if (typeof updatePvpHud === 'function') updatePvpHud();
   return true;
 }
@@ -921,7 +919,7 @@ function removeWorldItem(e) {
 }
 /** 把手中的一件物品放到准星所指的地面（没有物品时返回 false） */
 function tryPlace() {
-  if (GAME.over || !PLAYER.started || PLAYER.paused || inAnyModal()) return false;
+  if (GAME.over || !PLAYER.started || PLAYER.paused || inAnyModal() || PLAYER.seated) return false;
   const s = INV.hotbar[INV.sel];
   if (!s) return false;
   const def = ITEM_DEFS[s.kind];
@@ -959,10 +957,21 @@ function tryPlace() {
   updateInteractPrompt(true);
   return true;
 }
-/** 电脑右键：对准物品先拾取，否则放置。返回是否真的放置了（用于右键长按连发） */
+/** 电脑右键（手机「放置」键）：坐着时站起来；对准物品先拾取；对准椅子坐上去；否则放置。
+ *  返回是否真的放置了（用于右键长按连发） */
 function contextAction() {
   if (GAME.over || !PLAYER.started || PLAYER.paused || inAnyModal()) return false;
+  if (PLAYER.seated) { if (typeof standUpFromSeat === 'function') standUpFromSeat(); return false; }
   if (findAimItem()) { tryPickup(); return false; }
+  // 对准椅子 / 长椅 / 沙发 → 坐上去（跳跃站起来）。如果椅子前面还挡着墙或方块，就不抢放置
+  if (typeof findAimSeat === 'function') {
+    const hit = findAimSeat();
+    if (hit) {
+      const o = viewOrigin(), d = viewDirVec();
+      const solid = (typeof nearestSolidDist === 'function') ? nearestSolidDist(o, d, 4.5) : Infinity;
+      if (hit.t <= solid + 0.25 && sitOnSeat(hit.seat)) return false;
+    }
+  }
   return tryPlace();
 }
 /** 放置键长按连发（手机长按「放置」按钮 / 电脑按住右键）：第一次按下已经放了一次，按住约 0.35 秒后每 0.22 秒再放一次 */
@@ -1037,7 +1046,7 @@ function updateBlockBreaking(dt) {
   }
 }
 function doAttack() {
-  if (GAME.over || !PLAYER.started || PLAYER.paused || inAnyModal()) return null;
+  if (GAME.over || !PLAYER.started || PLAYER.paused || inAnyModal() || PLAYER.seated) return null;
   const now = performance.now() / 1000;
   // 长按 1 秒后进入连发：默认每 0.1s 一次（每秒 10 次）；排球等道具可以有自己的更快间隔
   const holdFiring = !!(ITEM_WORLD.holdAttack && now - ITEM_WORLD.holdStart >= 1.0);
@@ -1048,7 +1057,6 @@ function doAttack() {
   if (def && def.potion) {
     if (ITEM_WORLD.drink) return null;
     ITEM_WORLD.drink = { kind: sel.kind, until: now + 1.0 };
-    if (typeof showToast === 'function') showToast('正在喝' + def.name + '（1 秒）', 'info');
     return { type: 'drink', kind: sel.kind };
   }
   // 我的世界式挖掘：准星对准玩家放下的方块时优先挖方块（长按攻击键约 0.45 秒挖掉；
@@ -1458,18 +1466,13 @@ function updateHandAndPrompt(dt) {
   if (ITEM_WORLD.promptT <= 0) { ITEM_WORLD.promptT = 0.12; updateInteractPrompt(false); }
 }
 function updateInteractPrompt(force = false) {
+  // 用户要求：去掉游戏内所有提示文字（拾取 / 挖掘 / 放置……）——这里只保留准星对可交互目标的高亮，不显示任何文字
   const el = $('#interact-hint'); const cross = $('#crosshair');
-  if (!PLAYER.started || GAME.over || document.body.classList.contains('photo-mode')) { if (el) el.classList.remove('show'); if (cross) cross.classList.remove('interact'); return; }
-  const item = findAimItem();
-  // 准星对准玩家放下的方块时提示可以长按挖掘（我的世界式）
-  let text = item ? `拾取 · ${item.def.name}` : '';
-  if (!item) {
-    const b = findAimPlacedBlock(3.6);
-    if (b) text = `长按攻击 · 挖掘 ${ITEM_DEFS[b.kind].name}`;
-  }
-  if (cross) cross.classList.toggle('interact', !!text);
-  if (!el) return;
-  if (text) { el.textContent = text; el.classList.add('show'); } else el.classList.remove('show');
+  if (el) el.classList.remove('show');
+  if (!PLAYER.started || GAME.over || document.body.classList.contains('photo-mode')) { if (cross) cross.classList.remove('interact'); return; }
+  let active = !!findAimItem() || !!findAimPlacedBlock(3.6);
+  if (!active && typeof findAimSeat === 'function') active = !!findAimSeat();
+  if (cross) cross.classList.toggle('interact', active);
 }
 
 /* ------------------------------ 王警卫与保安 ------------------------------ */
@@ -1735,7 +1738,6 @@ function restartGame(opts = {}) {
   resetPlayer();
   PLAYER.paused = false;
   if (!opts.noLock && PLAYER.mode === 'desktop' && !PLAYER.testMode) requestPointerLock();
-  if (!opts.silent && typeof showToast === 'function') showToast('已重新开始 · 回到校门', 'info');
 }
 
 /* ------------------------------ 每帧更新 ------------------------------ */
@@ -1779,8 +1781,8 @@ function updateItems(dt, t) {
     const nowD = performance.now() / 1000;
     if (nowD >= ITEM_WORLD.drink.until) {
       const k = ITEM_WORLD.drink.kind;
-      if (k === 'potion_regen') { PLAYER.regenUntil = nowD + 240; PLAYER.regenLast = nowD; if (typeof showToast === 'function') showToast('生命恢复药水：每秒恢复 5 颗星，持续 4 分钟', 'ok'); }
-      else { PLAYER.extraHearts = Math.min(100, (PLAYER.extraHearts || 0) + 25); if (typeof showToast === 'function') showToast('生命增加药水：额外 +25 颗星', 'ok'); }
+      if (k === 'potion_regen') { PLAYER.regenUntil = nowD + 240; PLAYER.regenLast = nowD; }
+      else { PLAYER.extraHearts = Math.min(100, (PLAYER.extraHearts || 0) + 25); }
       ITEM_WORLD.drink = null;
       if (typeof updatePvpHud === 'function') updatePvpHud();
     }

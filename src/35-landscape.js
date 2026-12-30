@@ -288,6 +288,12 @@ function addBench(x, z, rotY = 0, len = 1.6, y = 0.05) {
   const hx = Math.abs(Math.cos(rotY)) * len / 2 + Math.abs(Math.sin(rotY)) * 0.28;
   const hz = Math.abs(Math.sin(rotY)) * len / 2 + Math.abs(Math.cos(rotY)) * 0.28;
   addCollider(x - hx, x + hx, 0, y + 0.55, z - hz, z + hz, { tag: 'bench' });
+  // 座位（右键坐上去）：沿长椅长度均匀排几个坐位，面朝长椅正面（和靠背相反的一侧）
+  const nSeats = Math.max(1, Math.round(len / 0.6));
+  for (let i = 0; i < nSeats; i++) {
+    const t = nSeats === 1 ? 0 : (-0.5 + i / (nSeats - 1)) * (len - 0.6);
+    addSeat(x + Math.cos(rotY) * t, y + 0.5, z - Math.sin(rotY) * t, rotY, y, 'bench');
+  }
   return g;
 }
 

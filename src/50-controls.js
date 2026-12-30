@@ -12,6 +12,7 @@ const PLAYER = {
   testMode: false, placeKey: '', placeName: '校门 · 迎宾广场', placeSub: '侨城东街 4 号 · 深圳南山',
   fly: false, flyHoldUp: false, lastJumpTap: 0,
   crouchHold: false, crouching: false, crouchToggle: false,
+  seated: false, seat: null,
   lastStepTime: 0, introT: 0, speedNow: 0
 };
 const PLAYER_START = { x: 1.8, y: 0, z: 60.2, yaw: 0.06, pitch: -0.02 };
@@ -106,7 +107,6 @@ function enterCampus(opts = {}) {
     if (typeof pvpInitPlayer === 'function') pvpInitPlayer();
     if (typeof applyPvpHealth === 'function') applyPvpHealth();
     if (typeof grantStarterKit === 'function') grantStarterKit();
-    if (typeof showToast === 'function') showToast(GAME.pvpDifficulty === 'hard' ? 'PVP 困难模式 · NPC 200 点生命，更快且会搭方块/爬楼' : 'PVP 简单模式 · NPC 100 点生命，会反击', 'info');
   }
   document.body.classList.add('started');
   if (typeof exitUiEdit === 'function') exitUiEdit();
@@ -122,7 +122,6 @@ function enterCampus(opts = {}) {
         // 浏览器拒绝或环境不支持指针锁定时，自动退化为按住鼠标拖动视角
         PLAYER.dragLook = true; PLAYER.paused = false; PLAYER.dragLookFallback = true;
         $('#resume-hint').classList.remove('show');
-        if (typeof showToast === 'function') showToast('指针锁定不可用，已切换为按住鼠标拖动视角', 'info');
       }
     }, 700);
   }
@@ -147,9 +146,9 @@ function resetPlayer() {
   PLAYER.camY = PLAYER.y + PLAYER.eye; PLAYER.bobAmt = 0; PLAYER.walkDist = 0;
   PLAYER.fly = false; PLAYER.flyHoldUp = false; PLAYER.lastJumpTap = 0;
   PLAYER.crouching = false; PLAYER.crouchHold = false; PLAYER.crouchToggle = false;
-  PLAYER.lastSprintTap = 0;
+  PLAYER.seated = false; PLAYER.seat = null; PLAYER.lastSprintTap = 0;
   applyDefaultSprint();   // 重开 / 回到校门时按「默认疾跑」设置恢复（默认关闭）
-  document.body.classList.remove('climbing', 'flying');
+  document.body.classList.remove('climbing', 'flying', 'seated');
   updateHudClimb();
 }
 
@@ -219,7 +218,6 @@ function toggleForceLandscape() {
   document.body.classList.toggle('force-landscape', on);
   applyStageTransform();
   if (typeof applyRenderScale === 'function') applyRenderScale();
-  if (typeof showToast === 'function') showToast(on ? '已强制横屏显示（画面旋转，浏览器方向不变）' : '已恢复竖屏显示', 'info');
   return on;
 }
 
@@ -617,7 +615,7 @@ function bindInput() {
   };
   bindTool('#btn-attack', () => doAttack(), true);
   bindTool('#btn-pickup', () => tryPickup());
-  bindTool('#btn-place', () => tryPlace(), 'place');
+  bindTool('#btn-place', () => contextAction(), 'place');
   // 移动控件模式按钮
   const uiedit = $('#btn-uiedit');
   if (uiedit) uiedit.addEventListener('click', (e) => { e.stopPropagation(); enterUiEdit(); });
@@ -724,6 +722,8 @@ function moveAxis(axis, delta) {
 }
 
 function updatePlayerPhysics(dt, input) {
+  // 坐在椅子上：不移动、不下落、不受碰撞影响（按跳跃站起来，见 standUpFromSeat）
+  if (PLAYER.seated) { PLAYER.crouching = false; PLAYER.speedNow = 0; PLAYER.vx = 0; PLAYER.vz = 0; PLAYER.vy = 0; PLAYER.onGround = true; return; }
   // PVP 的 TNT 击飞：水平方向直接位移并逐渐衰减
   if (PLAYER.knock && PLAYER.knock.t > 0) {
     PLAYER.knock.t -= dt;
@@ -826,6 +826,7 @@ function applyDefaultSprint() {
 
 function tryJump() {
   if (!PLAYER.started || PLAYER.paused) return;
+  if (PLAYER.seated) { standUpFromSeat(); return; }      // 坐着时按跳跃 = 站起来
   if (PLAYER.state === 'climb') { exitClimbJump(); return; }
   if (PLAYER.onGround) {
     // 跳跃高度约 1.25 格（和我的世界一样）：跳到最高点时碰撞箱能离开 1m 方块，可以在脚下放方块
@@ -1128,9 +1129,9 @@ function updatePlayer(dt, t) {
   PLAYER.bobAmt = damp(PLAYER.bobAmt, bobTarget, 6, dt);
   if (PLAYER.bobAmt > 0.01) PLAYER.bobPhase += dt * (4.6 + PLAYER.speedNow * 0.8);
   camBob = Math.sin(PLAYER.bobPhase * 2) * 0.022 * PLAYER.bobAmt;
-  // 蹲下时镜头压低（平滑过渡），站起来恢复
+  // 蹲下时镜头压低（平滑过渡），站起来恢复；坐在椅子上时镜头固定在座面上方
   const eyeH = PLAYER.eye - (PLAYER.crouching ? 0.62 : 0);
-  const targetY = PLAYER.y + eyeH + camBob;
+  const targetY = PLAYER.seated ? (PLAYER.y + SEAT_EYE) : (PLAYER.y + eyeH + camBob);
   PLAYER.camY = damp(PLAYER.camY, targetY, 18, dt);
   camera.position.set(PLAYER.x, PLAYER.camY, PLAYER.z);
   camera.rotation.set(PLAYER.pitch, PLAYER.yaw, 0);
@@ -1158,6 +1159,7 @@ function setupDebugAPI() {
     teleport: (x, y, z, yaw = PLAYER.yaw, pitch = PLAYER.pitch) => {
       PLAYER.x = x; PLAYER.y = y; PLAYER.z = z; PLAYER.yaw = yaw; PLAYER.pitch = pitch; PLAYER.vy = 0; PLAYER.vx = 0; PLAYER.vz = 0;
       PLAYER.state = 'walk'; PLAYER.climb = null; PLAYER.onGround = true; PLAYER.camY = y + PLAYER.eye; PLAYER.crouching = false;
+      PLAYER.seated = false; PLAYER.seat = null; document.body.classList.remove('seated');
       document.body.classList.remove('climbing'); updateHudClimb(); updatePlaceName(true);
       if (typeof updateZoneVisibility === 'function') updateZoneVisibility();
     },
@@ -1205,6 +1207,9 @@ function setupDebugAPI() {
     /* @/GIRLONLY */
     grantKit: () => grantStarterKit(),
     simulateItems: (seconds, resetCd = false) => { if (resetCd) ITEM_WORLD.cd = 0; const steps = Math.max(1, Math.ceil(seconds * 60)); for (let i = 0; i < steps; i++) { updateItems(1 / 60, 0); if (GAME.over) break; } return window.__CAMPUS__.getGame(); },
-    aimAt: (tx, ty, tz) => { const dx = tx - PLAYER.x, dz = tz - PLAYER.z; PLAYER.yaw = Math.atan2(-dx, -dz); PLAYER.pitch = Math.atan2(ty - PLAYER.camY, Math.hypot(dx, dz)); return { yaw: PLAYER.yaw, pitch: PLAYER.pitch }; }
+    aimAt: (tx, ty, tz) => { const dx = tx - PLAYER.x, dz = tz - PLAYER.z; PLAYER.yaw = Math.atan2(-dx, -dz); PLAYER.pitch = Math.atan2(ty - PLAYER.camY, Math.hypot(dx, dz)); return { yaw: PLAYER.yaw, pitch: PLAYER.pitch }; },
+    sit: () => { const h = typeof findAimSeat === 'function' ? findAimSeat() : null; return !!(h && sitOnSeat(h.seat)); },
+    stand: () => standUpFromSeat(),
+    getSeats: () => SEATS.map(s => ({ x: +s.x.toFixed(2), y: +s.y.toFixed(2), z: +s.z.toFixed(2), yaw: +s.yaw.toFixed(2), tag: s.tag, canStand: !!seatStandSpot(s), stand: seatStandSpot(s) ? { x: +seatStandSpot(s).x.toFixed(2), y: +seatStandSpot(s).y.toFixed(2), z: +seatStandSpot(s).z.toFixed(2) } : null }))
   };
 }
