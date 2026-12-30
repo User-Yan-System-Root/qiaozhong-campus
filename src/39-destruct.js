@@ -131,7 +131,10 @@ const BLAST = {
   uniformCount: { value: 0 },
   uniformsKey: null,
   tex: null,
-  ready: false
+  ready: false,
+  _written: -1,          // 上一次写进着色器的洞数（用来判断要不要重写 uniform）
+  _dirty: false,
+  _pos: null
 };
 
 function blastVertInject(src) {
@@ -212,17 +215,59 @@ function blastRemoveProps(x, y, z, R) {
     if (dx * dx + dz * dz + vgap * vgap <= RR * RR) c.blastGone = true;
   }
 }
-/** 记录一次爆炸球（视觉挖洞用），最多保留最近的 64 次 */
+/** 记录一次爆炸球（视觉挖洞用）。
+ *  以前超过 64 次就把最早的洞丢掉 → 炸过的墙会「恢复成好墙」，但碰撞里那些洞还在（只是贴图恢复了，其实没修好）。
+ *  现在所有洞都留在 BLAST.holes 里，着色器每帧只取离镜头最近的 64 个（见 updateBlastUniforms），
+ *  走远了再回来、炸再多也一直是破的。 */
 function addBlastHole(x, y, z, R) {
   blastRemoveProps(x, y, z, R);
   BLAST.holes.push({ x, y, z, r: R });
-  if (BLAST.holes.length > BLAST.max) BLAST.holes.shift();
-  BLAST.uniformCount.value = BLAST.holes.length;
-  for (let i = 0; i < BLAST.max; i++) {
-    const h = BLAST.holes[i];
-    if (h) BLAST.uniformHoles.value[i].set(h.x, h.y, h.z, h.r);
-    else BLAST.uniformHoles.value[i].set(0, 0, 0, 0);
+  BLAST._written = -1;
+  BLAST._dirty = true;
+  updateBlastUniforms(camera.position, true);
+}
+
+/** 把最近的 64 个爆炸洞写进着色器 uniform（洞本身都留着，不会「恢复」） */
+function updateBlastUniforms(pos, force = false) {
+  const arr = BLAST.uniformHoles.value;
+  const n = BLAST.holes.length;
+  if (n === 0) {
+    if (BLAST.uniformCount.value !== 0 || force) {
+      BLAST.uniformCount.value = 0;
+      for (let i = 0; i < BLAST.max; i++) arr[i].set(0, 0, 0, 0);
+    }
+    return;
   }
+  if (n <= BLAST.max) {
+    // 不超过 64 个：全部写进着色器（数量没变就不用重写）
+    if (BLAST._written === n && !force) return;
+    for (let i = 0; i < n; i++) { const h = BLAST.holes[i]; arr[i].set(h.x, h.y, h.z, h.r); }
+    for (let i = n; i < BLAST.max; i++) arr[i].set(0, 0, 0, 0);
+    BLAST.uniformCount.value = n;
+    BLAST._written = n;
+    return;
+  }
+  // 超过 64 个：挑离镜头最近的 64 个送进着色器（远处看不到，走近了会自动重新选进来）
+  const cx = pos ? pos.x : 0, cy = pos ? pos.y : 0, cz = pos ? pos.z : 0;
+  const lp = BLAST._pos;
+  if (!force && !BLAST._dirty && lp) {
+    const mx = cx - lp.x, my = cy - lp.y, mz = cz - lp.z;
+    if (mx * mx + my * my + mz * mz < 2.25 && BLAST._written === BLAST.max) return;   // 镜头没怎么动就不用重排
+  }
+  const order = [];
+  for (let i = 0; i < n; i++) {
+    const h = BLAST.holes[i];
+    const dx = h.x - cx, dy = h.y - cy, dz = h.z - cz;
+    order.push({ i, d: dx * dx + dy * dy + dz * dz });
+  }
+  order.sort((a, b) => a.d - b.d);
+  const k = Math.min(BLAST.max, n);
+  for (let i = 0; i < k; i++) { const h = BLAST.holes[order[i].i]; arr[i].set(h.x, h.y, h.z, h.r); }
+  for (let i = k; i < BLAST.max; i++) arr[i].set(0, 0, 0, 0);
+  BLAST.uniformCount.value = k;
+  BLAST._written = k;
+  BLAST._dirty = false;
+  BLAST._pos = { x: cx, y: cy, z: cz };
 }
 
 /* ------------------------------ 弹坑（可走进去的地面坑） ------------------------------ */
@@ -337,6 +382,8 @@ function blastOpensCollider(c, x, y, z) {
 function resetBlast() {
   BLAST.holes.length = 0;
   BLAST.uniformCount.value = 0;
+  BLAST._written = -1; BLAST._dirty = true; BLAST._pos = null;
+  for (let i = 0; i < BLAST.max; i++) BLAST.uniformHoles.value[i].set(0, 0, 0, 0);
   if (typeof COLLIDERS !== 'undefined') for (const c of COLLIDERS) c.blastGone = false;
   for (const c of BLAST.craters) {
     if (c.mesh) {

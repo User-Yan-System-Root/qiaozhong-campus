@@ -32,6 +32,7 @@ function addSeatedStudent(x, z, seed = 'student', accent = 0x2d5a9e) {
   figPart(hp, FIG_GEO_LO.sph, skin, 0, 0, 0, 0.145, 0.154, 0.136);
   figPart(hp, FIG_GEO_LO.hair, hair, 0.015, 0.02, 0, 0.156, 0.156, 0.156, -0.18, 0, 0);
   figPart(hp, FIG_GEO_LO.box, hair, -0.105, 0.075, 0, 0.14, 0.055, 0.22, 0, 0, 0.1);
+  figPart(hp, FIG_GEO_LO.sph, hair, 0.085, 0.005, 0, 0.095, 0.14, 0.132);   // 后脑勺头发（背后看不会露出皮肤）
   if (r() > 0.55) {
     figPart(hp, FIG_GEO_LO.cap, hair, 0.18, -0.02, 0.05, 0.045, 0.18, 0.045, 0, 0, -0.45);
     figPart(hp, FIG_GEO_LO.box, trim, 0.14, 0.08, 0.05, 0.06, 0.045, 0.06);

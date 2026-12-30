@@ -919,7 +919,7 @@ function removeWorldItem(e) {
 }
 /** 把手中的一件物品放到准星所指的地面（没有物品时返回 false） */
 function tryPlace() {
-  if (GAME.over || !PLAYER.started || PLAYER.paused || inAnyModal() || PLAYER.seated) return false;
+  if (GAME.over || !PLAYER.started || PLAYER.paused || inAnyModal()) return false;
   const s = INV.hotbar[INV.sel];
   if (!s) return false;
   const def = ITEM_DEFS[s.kind];
@@ -934,20 +934,22 @@ function tryPlace() {
     playPickupSound(); updateInteractPrompt(true); return true;
   }
   // 沿视线向前找落点：先试地面，再试准星方向 1.6m 处
-  let tx = PLAYER.x + d.x * 1.7, tz = PLAYER.z + d.z * 1.7, ty = PLAYER.y + 0.02;
+  // 坐着时 PLAYER.y 是座面高度（不是脚底），落点要按椅子所在的那层地面来算
+  const footY = PLAYER.seated ? ((PLAYER.seat && PLAYER.seat.fy !== undefined) ? PLAYER.seat.fy : 0) : PLAYER.y;
+  let tx = PLAYER.x + d.x * 1.7, tz = PLAYER.z + d.z * 1.7, ty = footY + 0.02;
   // 往下看时落点随俯仰变近；找地面
   for (let step = 0.4; step <= 4.2; step += 0.2) {
     const px = o.x + d.x * step, py = o.y + d.y * step, pz = o.z + d.z * step;
-    if (py <= PLAYER.y + 0.02 && d.y < -0.05) { tx = px; tz = pz; break; }
+    if (py <= footY + 0.02 && d.y < -0.05) { tx = px; tz = pz; break; }
   }
   // 检查落点是否被挡住，否则退回到玩家面前
   const restY = (s.kind === 'volleyball') ? VOLLEY.diameter / 2 : (def.restOffset !== undefined ? def.restOffset : 0.48);
-  let surf = supportBelow(tx, tz, PLAYER.y + 0.25);
-  if (surf < -50) surf = PLAYER.y;
+  let surf = supportBelow(tx, tz, footY + 0.25);
+  if (surf < -50) surf = footY;
   ty = surf + restY;
   if (pointBlocked(tx, ty, tz, s.kind === 'volleyball' ? Math.min(0.9, VOLLEY.diameter / 2) : 0.12)) {
     tx = PLAYER.x + d.x * 0.9; tz = PLAYER.z + d.z * 0.9;
-    surf = supportBelow(tx, tz, PLAYER.y + 0.25); if (surf < -50) surf = PLAYER.y;
+    surf = supportBelow(tx, tz, footY + 0.25); if (surf < -50) surf = footY;
     ty = surf + restY;
     if (pointBlocked(tx, ty, tz, s.kind === 'volleyball' ? Math.min(0.9, VOLLEY.diameter / 2) : 0.12)) return false;
   }
@@ -957,11 +959,12 @@ function tryPlace() {
   updateInteractPrompt(true);
   return true;
 }
-/** 电脑右键（手机「放置」键）：坐着时站起来；对准物品先拾取；对准椅子坐上去；否则放置。
- *  返回是否真的放置了（用于右键长按连发） */
+/** 电脑右键（手机「放置」键）：坐着时按手里的东西放方块 / 扔球 / 喝药水（空手才站起来）；
+ *  对准物品先拾取；对准椅子坐上去；否则放置。返回是否真的放置了（用于右键长按连发） */
 function contextAction() {
   if (GAME.over || !PLAYER.started || PLAYER.paused || inAnyModal()) return false;
-  if (PLAYER.seated) { if (typeof standUpFromSeat === 'function') standUpFromSeat(); return false; }
+  // 坐在椅子上也能正常用右键：手里有方块就放方块、有球/棒/药水就扔出去 / 喝，空手才站起来
+  if (PLAYER.seated) return typeof seatedRightClick === 'function' ? seatedRightClick() : false;
   if (findAimItem()) { tryPickup(); return false; }
   // 对准椅子 / 长椅 / 沙发 → 坐上去（跳跃站起来）。如果椅子前面还挡着墙或方块，就不抢放置
   if (typeof findAimSeat === 'function') {
@@ -1046,7 +1049,7 @@ function updateBlockBreaking(dt) {
   }
 }
 function doAttack() {
-  if (GAME.over || !PLAYER.started || PLAYER.paused || inAnyModal() || PLAYER.seated) return null;
+  if (GAME.over || !PLAYER.started || PLAYER.paused || inAnyModal()) return null;
   const now = performance.now() / 1000;
   // 长按 1 秒后进入连发：默认每 0.1s 一次（每秒 10 次）；排球等道具可以有自己的更快间隔
   const holdFiring = !!(ITEM_WORLD.holdAttack && now - ITEM_WORLD.holdStart >= 1.0);

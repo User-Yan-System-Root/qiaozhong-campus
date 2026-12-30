@@ -71,6 +71,21 @@ function sitOnSeat(seat) {
   return true;
 }
 
+/** 坐着时点鼠标右键（手机「放置」键）：
+ *  · 手里有方块类物品（橡木木板 / 白色羊毛 / TNT）→ 就坐着直接放到准星指着的地方；
+ *  · 手里是球 / 球棒 / 药水等 → 就坐着把球扔出去（走 doAttack 的投掷逻辑）；
+ *  · 空手或什么都没对准 → 站起来。
+ *  返回 true 表示「已经处理掉了」（这次右键不要再去走 放置 / 坐下 / 长按连放）。 */
+function seatedRightClick() {
+  if (!PLAYER.seated) return false;
+  const s = INV.hotbar[INV.sel];
+  const def = s ? ITEM_DEFS[s.kind] : null;
+  if (def && def.block) { tryPlace(); return true; }          // 放方块（放不了就是放不了，不会因此站起来）
+  if (def) { doAttack(); return true; }                       // 扔球 / 用球棒击球 / 喝药水
+  standUpFromSeat();                                           // 空手 → 站起来
+  return true;
+}
+
 /** 站起来：回到椅子旁边的空地 */
 function standUpFromSeat() {
   if (!PLAYER.seated) return false;

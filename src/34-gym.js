@@ -81,10 +81,11 @@ function makeSeatedFigureMesh(accent = 0x2d5a9e, seed = 1) {
   figPart(p, FIG_GEO_LO.cyl, accentCol, 0.01, 0.61, 0, 0.19, 0.09, 0.145);
   figPart(p, FIG_GEO_LO.box, accentCol, -0.155, 0.9, 0, 0.02, 0.34, 0.04);
   figPart(p, FIG_GEO_LO.cyl, skin, 0.03, 1.14, 0, 0.05, 0.09, 0.05);
-  // 头与头发
+  // 头与头发：后脑勺整片都是头发（从背后看明显是后脑勺，不会露出皮肤被误认为朝后坐）
   figPart(p, FIG_GEO_LO.sph, skin, 0.06, 1.27, 0, 0.142, 0.15, 0.135);
-  figPart(p, FIG_GEO_LO.sph, hair, 0.065, 1.325, 0.01, 0.152, 0.115, 0.142);
-  figPart(p, FIG_GEO_LO.sph, hair, 0.17, 1.24, 0, 0.085, 0.125, 0.13);
+  figPart(p, FIG_GEO_LO.sph, hair, 0.065, 1.33, 0.01, 0.155, 0.115, 0.145);
+  figPart(p, FIG_GEO_LO.sph, hair, 0.125, 1.27, 0, 0.1, 0.145, 0.142);
+  figPart(p, FIG_GEO_LO.sph, hair, 0.18, 1.23, 0, 0.085, 0.125, 0.13);
   if (r() > 0.5) figPart(p, FIG_GEO_LO.cap, hair, 0.22, 1.17, 0.05, 0.042, 0.14, 0.042, -0.3, 0, 0.45);
   return figureMesh(p, 'seated-figure');
 }

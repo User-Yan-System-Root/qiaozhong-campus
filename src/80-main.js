@@ -112,6 +112,8 @@ function gameLoop(now) {
   }
   updatePlayer(dt, t);
   updateEnvironment(dt, t);
+  // 爆炸洞的着色器 uniform：只把离镜头最近的 64 个送进去（洞本身全部保留，不会「恢复」）
+  if (typeof updateBlastUniforms === 'function') updateBlastUniforms(camera.position);
   if (typeof updateItems === 'function') updateItems(dt, t);
   updateFansAndFlags(dt, t);
   updateAudio(dt);
