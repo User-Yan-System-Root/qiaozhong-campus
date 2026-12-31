@@ -1,0 +1,7 @@
+{
+  "version": "v1.19.2",
+  "builtAt": "2026-12-31T16:50:01.678Z",
+  "sha256": "13dc6a251ae8",
+  "bytes": 1522725,
+  "note": "备份由 build.mjs 自动生成；index.html 为可独立运行的单文件版本。"
+}
