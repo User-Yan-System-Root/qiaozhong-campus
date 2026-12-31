@@ -485,7 +485,12 @@ function bindInput() {
       else if (!PLAYER.pointerLocked && !PLAYER.testMode) requestPointerLock();
     } else if (e.button === 2) {
       // 右键：对准物品先拾取，否则放置；右键按住同样可以连续放置
-      if (PLAYER.pointerLocked || PLAYER.testMode) { if (contextAction()) startHoldPlace(); }
+      // （手里拿方块时，就算第一下没放上 —— 比如准星那一格被自己占着 —— 也照样进入长按连发，之后会继续往上叠）
+      if (PLAYER.pointerLocked || PLAYER.testMode) {
+        const placed = contextAction();
+        const sel = invSelected(); const sdef = sel ? ITEM_DEFS[sel.kind] : null;
+        if (placed || (sdef && sdef.block)) startHoldPlace();
+      }
     }
   });
   window.addEventListener('mouseup', () => { PLAYER.dragging = false; stopHoldAttack(); stopHoldPlace(); });
@@ -890,7 +895,8 @@ function updateFlight(dt, input) {
   }
   const sup = supportBelow(PLAYER.x, PLAYER.z, PLAYER.y + 0.3);
   if (sup > -50 && PLAYER.y < sup) { PLAYER.y = sup + 0.02; if (PLAYER.vy < 0) PLAYER.vy = 0; }
-  if (PLAYER.y > 90) { PLAYER.y = 90; if (PLAYER.vy > 0) PLAYER.vy = 0; }
+  // 飞行高度上限（以前是 90m，飞高一点就再也上不去了）
+  if (PLAYER.y > 320) { PLAYER.y = 320; if (PLAYER.vy > 0) PLAYER.vy = 0; }
   PLAYER.onGround = false; PLAYER.state = 'walk'; PLAYER.climb = null; PLAYER.climbCand = null;
   PLAYER.speedNow = Math.hypot(PLAYER.vx, PLAYER.vz);
   if (typeof maybeStartPolice === 'function') maybeStartPolice();
