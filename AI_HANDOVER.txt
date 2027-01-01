@@ -1,0 +1,332 @@
+========================================================================
+侨中·云端漫游（D:\xiaoyvan\qiaozhong-campus）AI 交接文档
+版本：v1.19.5        写于：2027-01-01        作者：上一任 AI（LobsterAI）
+这份文件写给「下一个接手这个项目的 AI」看：项目在哪、怎么改、怎么测、
+有哪些用户定死的规矩、历史上每一版改了什么、坑在哪。
+请先全部读完再动手。看不懂的地方不要乱猜，先读代码再改。
+========================================================================
+
+【0】一句话概况
+- 项目：深圳市南山外国语学校（集团）华侨城中学 的「第一人称实时三维校园漫游」。
+  整个作品就是**一个自包含的 index.html**（Three.js r 版内联 + CSS + JS + 头像贴图全内联），
+  双击即可离线打开，不需要服务器、不需要装东西。
+- 开发方式：源码拆在 src/ 里，用 build.mjs 打包成根目录的 index.html。
+- 在线版：https://user-yan-system-root.github.io/qiaozhong-campus/   （完整版，仓库 qiaozhong-campus）
+- 体验版：https://user-yan-system-root.github.io/qiaozhong-campus-trial/ （阉割版，仓库 qiaozhong-campus-trial）
+- 当前 VERSION：v1.19.5
+
+【1】铁律（用户明确要求，违反 = 失败）
+1) 每一次更新都必须先做备份，绝不覆盖旧备份。
+   - 构建时**不要**用 --no-backup，改成：cd D:\xiaoyvan\qiaozhong-campus && node build.mjs --version vX.Y.Z
+     build.mjs 会自动把 index.html + src/ + vendor/ + assets/ + build.mjs + package.json + README.md + VERSION + BUILD_INFO.json
+     复制到 backups/vX.Y.Z/（约 32 个文件），并把 VERSION 写成 vX.Y.Z。
+   - 如果这个版本号已经存在，build.mjs 会自动改用 backups/vX.Y.Z_<时间戳>/（它自己保证不覆盖）。
+     不要手工去覆盖已有备份目录。
+   - 改错了要能回退：用 backups\<旧版本>\index.html 直接覆盖根目录的 index.html 即可（单文件自包含）。
+   - 原始 v1.10.0 基线另存于 D:\xiaoyvan\qiaozhong-campus-orig\ 。
+2) 「三思而后行」：不了解代码就不要改别的地方，别修一个 bug 又多一个新的 bug。
+   - 改前先用 grep / read 把相关函数、调用点、常量的引用全找出来。
+   - 改完必须 build + 跑测试（见第 4 节），再汇报。
+3) 绝不能通过改测试 / 放宽断言来掩盖「功能没实现」。
+   只有「测试的前提已经不成立」（例如用户改了规则）时才可以改测试，并且要在汇报里写明原因。
+4) 改完要同步 GitHub（完整版 + 体验版两个仓库），见第 3 节第 6 步。
+   （用户偶尔会说「这次先不同步」——那就别推，如实说明。）
+5) 不要在按钮 / 标签上加「快捷键提示」之类的东西（用户不喜欢）；
+   传送锚点 T 键只写在开场说明 / 教程里。
+6) 玩家自己放的方块绝对不能消失（见第 7.1 节）。
+7) 游戏内不要再加提示文字（吐司 / 拾取提示 / 挖掘提示），只保留「王警卫」相关的两条追击提示（见第 7.2 节）。
+8) 尽量不影响画质（用户反复强调）。
+9) 中文回复、结论先行、列表尽量扁平、本地文件用 file:/// 的 Markdown 链接。
+   测试产物（probe-*.mjs、_*.mjs、截图、.edge-* 浏览器 profile、临时构建目录）交付前要删干净。
+
+【2】目录与文件
+D:\xiaoyvan\
+  qiaozhong-campus\            完整版仓库（要同步的那一个）
+    index.html                 构建产物（~1.5MB，交付文件；不要手改，改 src 后 build）
+    src\                       源码（见下表）
+    vendor\three.min.js        Three.js
+    assets\girl_face.webp      头像贴图（内联进 index.html）
+    build.mjs                  打包 + 备份脚本
+    README.md                  用户文档 + 每一版改动说明（每次发版都要在顶部加 ## vX.Y.Z … 一节）
+    VERSION                    当前版本号（build --version 时自动写入）
+    backups\vX.Y.Z\            自动备份（v1.10.0, v1.12.0, v1.13.0-1.13.3, v1.14.0, v1.15.0, v1.16.0,
+                               v1.17.0-1.17.5, v1.18.0, v1.19.0-1.19.4 都在；每版 32 个文件）
+    load\                      用户自己维护的 dots-*.svg / gif（index.html 没引用，同步时一起推送，别删）
+    AI_HANDOVER.txt            本文件（第 1 步要求放仓库里一起同步）
+  qiaozhong-campus-orig\       原始 v1.10.0 基线（别动）
+  qiaozhong-tests\             测试与同步脚本（不在仓库里）
+    cdp-lib.mjs                无头 Edge 控制库
+    sync-github.mjs            把 qiaozhong-campus 同步到 GitHub（完整版）
+    sync-trial.mjs             把 qiaozhong-trial-build 同步到 GitHub（体验版）
+    test-*.mjs                 测试脚本（见第 4 节）
+    bench-render.mjs           渲染基准（可选）
+
+src 文件（build.mjs 按文件名排序拼接，顺序就是执行顺序）：
+  00-utils.js        常量、clamp/damp/rand/makeRNG、makeCanvas、nextFrame
+  10-textures.js     程序化贴图（TEX / ITEM_TEX 等）
+  20-materials.js    材质 MAT、相机（PerspectiveCamera near 0.08 far 800）、灯光
+  30-world-base.js   WORLD / ENV / COLLIDERS / addCollider 等基础
+  31-front-shell.js  启明楼外壳
+  32-front-ground.js 启明楼室内（教室、讲台、学生课桌椅 addSeat('chair')）
+  33-rear-library.js 行知楼/图书馆/艺术馆室内（阅读椅、沙发、单人沙发椅、窗边坐垫、addSeat）
+  34-gym.js          艺术馆会议厅 + 地下体育馆（makeSeatedFigureMesh 参会者、会议椅 addSeat('meeting')）
+  34-playground.js   操场
+  35-landscape.js    绿化、道路、长椅 addBench（里面会 addSeat 坐位）
+  36-people.js       addSeatedStudent（教室就座同学）、散步同学
+  37-weather.js      天气、季节、太阳阴影（ENV.sun.shadow: mapSize 2048/1024/512, bias -0.00035, normalBias 0.035）
+  38-items.js        物品/背包/投掷/放置/挖掘/炸 TNT/座椅交互/守卫（最常改的文件之一）
+  39-batch.js        静态几何合批（boot 时一次）
+  39-destruct.js     TNT 可破坏方块 + BLAST 爆炸洞 + 弹坑
+  39-girl.js         「螺舔脚」（仅完整版；--slim 会剔除）
+  39-nav.js          NPC 寻路（NPC_NAV、npcPathPlan、npcNavChase、npcPillarUp）
+  39-seats.js        座椅登记 SEATS + 坐下 sitOnSeat / 起身 standUpFromSeat / 右键 seatedRightClick
+  50-controls.js     输入、PLAYER、移动/碰撞/跳跃/蹲下/疾跑/飞行/攀爬、updatePlayer
+  60-post.js         后处理、画质 applyQuality、截图
+  70-ui.js           设置（APP_SETTINGS）、弹窗、小地图、showToast、UI 初始化
+  80-main.js         启动 boot()、setLoader、gameLoop
+  index.template.html 页面模板（含 #loader 早期脚本、教程、设置弹窗等）
+  style.css          界面样式
+
+【3】工作流 SOP（每次都要这样做）
+1. 读代码：grep/read 把要改的函数、调用点、相关常量全部看清（别只看一处）。
+2. 改代码：优先用 edit / write 工具；改完立刻回读确认文件没被截断/串行。
+   ⚠ PowerShell 里直接写含中文的长字符串非常容易出错（引号转义），
+     建议：用 write 工具写一个临时 .mjs 脚本（里面 fs.readFileSync / replace / writeFileSync）再 node 执行，
+     或者直接写 .mjs 文件运行。临时脚本最后删掉。
+3. 语法自检：对每个改过的 src 文件跑 node --check（例如 node --check src\38-items.js）。
+4. 快速构建试玩/测试：cd D:\xiaoyvan\qiaozhong-campus && node build.mjs --no-backup
+   （--no-backup 只用于「还没发版的测试构建」，它会覆盖根目录 index.html，但不产生备份。
+     ⚠ 注意：只要 --outdir 不带 --slim，build 也会覆盖根目录 index.html。真正发版一定要用 --version，不要加 --no-backup。）
+5. 跑测试：见第 4 节，全绿才发版。有 FAIL 先查清楚。
+6. 发版（备份）：
+     cd D:\xiaoyvan\qiaozhong-campus
+     node build.mjs --version vX.Y.Z        ← 自动生成 backups/vX.Y.Z 并写 VERSION
+   然后更新 README.md：顶部「当前版本」、历史备份那一行、以及新插入一节「## vX.Y.Z …」（说清原因/改动/测试）。
+   注意 README 的版本说明在文件开头（交付文件/当前版本/历史备份）。
+7. 构建体验版（阉割版）：
+     node build.mjs --slim --outdir D:\xiaoyvan\qiaozhong-trial-build --no-backup
+   然后在 D:\xiaoyvan\qiaozhong-trial-build\README.md 写体验版说明（当前版本号要更新），再同步。
+8. 同步 GitHub（本机没有 git 客户端，用 REST API 脚本；需要环境变量 GITHUB_TOKEN，
+   向用户要 token，别把 token 写进仓库 / 文档 / 聊天记录以外的任何文件里）：
+     $env:GITHUB_TOKEN='<token>'
+     node D:\xiaoyvan\qiaozhong-tests\sync-github.mjs "vX.Y.Z：改动摘要"
+     node D:\xiaoyvan\qiaozhong-tests\sync-trial.mjs  "vX.Y.Z：体验版同步（…）"
+     Remove-Item Env:GITHUB_TOKEN
+   说明：两个脚本都会对比本地文件与远端 sha，只推有变化的 blob，然后建 commit、更新 main 分支引用；
+   输出会显示 new commit: <sha> 与 ref updated: <sha>（可用 https://github.com/<owner>/<repo>/commit/<sha> 访问）。
+   - sync-github.mjs：ROOT = D:/xiaoyvan/qiaozhong-campus，仓库 User-Yan-System-Root/qiaozhong-campus，分支 main。
+   - sync-trial.mjs ：ROOT = D:/xiaoyvan/qiaozhong-trial-build，仓库 User-Yan-System-Root/qiaozhong-campus-trial，分支 main。
+   - 脚本不会删除远端多余文件；.nojekyll 等要保留。
+   - 推完可以用 raw.githubusercontent.com 读一下 VERSION / index.html 核对版本与关键函数是否存在。
+9. 清理：删 probe-*.mjs、_*.mjs、_build、D:\xiaoyvan\qiaozhong-trial-build、D:\xiaoyvan\shot-*.png、D:\xiaoyvan\.edge-*。
+10. 汇报：改了什么 / 为什么（原因）/ 验证数据 / file:/// 链接 / 远端 commit 链接 / 回退方法。
+
+【4】测试套件（cd D:\xiaoyvan\qiaozhong-tests 后 node test-xxx.mjs）
+- 原理：cdp-lib.mjs 起一个无头 Edge（--headless），打开
+  file:///D:/xiaoyvan/qiaozhong-campus/index.html?test=1&autostart=1&quality=low（或 &mode=mobile 等），
+  用 CDP 发真实鼠标/键盘事件，并用 page.evaluate 调页面里的调试接口 / 内部函数。
+  page 提供的：evaluate / send / rawSend / mouse / click / key / screenshot / sleep / close / errors / listeners。
+- 测试用的调试接口：window.__CAMPUS__（见第 5 节）；
+  window.__CAMPUS_READY__ 表示启动完成；URL 参数：test=1（不锁鼠标）、autostart=1（自动进校园）、
+  quality=low|medium|high、pvp=1、pvpMode=easy|hard、mode=mobile|desktop、season=、weather=、rd=。
+- 假时钟技巧：在 evaluate 里临时替换 performance.now => fakeT*1000，按 1/60 推进，
+  可测「静置 30 秒淡出」「长按 0.18 秒间隔」等。用完恢复。
+- 测试脚本与基线（全部通过，pageerrors 必须是 0）：
+    test-core.mjs          20/20  基础：飞/蹲/灵敏度/放置/挖掘/PVP 放挖
+    test-ui.mjs            7/7
+    test-visual.mjs        5/5
+    test-realinput.mjs     8/8    真实键鼠输入
+    test-fixes3-core.mjs   17/17  跳跃放置、球反弹、无飞行吐司等
+    test-fixes3-ui.mjs     16/16  长按放置（手机按钮 / 右键）、传送锚点弹窗
+    test-fixes4.mjs        15/15  蹲边缘不掉落、手机蹲下切换
+    test-fixes4-visual.mjs 4/4
+    test-fixes5.mjs        5/5
+    test-fixes6.mjs        9/9
+    test-fixes7.mjs        3/3    方块严格 1m 网格、叠塔、脚下放
+    test-fixes8.mjs        12/12  传送锚点 T 键等
+    test-fixes9.mjs        12/12  NPC 寻路（简单/困难）
+    test-fixes9b.mjs       6/6    警卫/参会者寻路
+    test-fixes10.mjs       3/3    排球投出球心在准星中心（NDC 0,0）
+    test-fixes11.mjs       18/18  v1.18.0：放置规则、蹲下不被跳跃取消、疾跑默认关+按钮+默认疾跑设置
+    test-fixes12.mjs       9/9    v1.19.0：载入下载进度、去提示、201 座椅可坐并可坐着攻击/放方块
+    test-fixes13.mjs       7/7    v1.19.1：TNT 洞不恢复（>64 次）、参会者朝向/后脑勺头发
+    test-fixes14.mjs       6/6    v1.19.2：320 块不挤掉、丢出物品 30s 淡出/上限 48、球共用网格
+    test-fixes15.mjs       6/6    v1.19.3/1.19.4：长按放置叠放/0.18s 间隔/低头不在头顶放方块/眼睛卡方块被顶出/飞到 320m
+    test-modals.mjs / test-phone.mjs / test-backup.mjs（备份页打开检查）
+  注意：有些老测试的断言写死了当时的规则（例如 test-core 的蹲下那条、test-fixes4 的「跳跃取消蹲下」），
+        规则变了要按新规则改断言并在汇报里说明；不要为了让测试过而弱化断言。
+
+【5】关键代码地图（改代码前必看）
+- 玩家状态 PLAYER（50-controls.js 顶部）：x,y,z,yaw,pitch,vy,vx,vz,radius 0.34,height 1.72,eye 1.66,step 0.32,
+  onGround,state('walk'|'climb'),fly,flyHoldUp,crouching,crouchToggle,crouchHold,seated,seat,
+  sprintToggle,lastSprintTap,mode('desktop'|'mobile'),camY,speedNow…
+  ⚠ 新增字段时同步 resetPlayer(50-controls.js)、returnToStart、调试接口 teleport、
+    70-ui.js 的 teleportToWaypoint（那里会重置状态）。
+- window.__CAMPUS__（50-controls.js setupDebugAPI）：teleport, aimAt, simulate(sec,[keys]),
+  getState, place, attack, give, restart, teleportTo, explodeAt, getBlocks, getItems, getSeats,
+  sit, stand, setWeather, setSeason, setMode, triggerPolice, …（其余见源码）
+- 输入：50-controls.js 的 bindInput：键盘 mousedown/mouseup/pointer、右键 mousedown 处理
+  （右键：contextAction()；手里拿方块时即使第一下没放上也开始 startHoldPlace 长按连发）、
+  手机按钮 bindTool('#btn-place', () => contextAction(), 'place') 等。
+- 方块放置：38-items.js
+  findPlaceTarget(maxDist=4.5, opts=null) —— 从眼睛沿准星射线只取最近命中的表面，
+    放到「命中格沿法线平移 1」的格子（严格 1m 网格，中心整数+0.5）；
+    被自己身体/别的方块占住就返回 null（不再跳到远处的别的表面）。
+    opts.hold=true（长按连发）时：若准星那一格放不下且「命中列 ≠ 自己脚下那一列」，
+    就沿命中那一列往上叠（k=1..6）——这样长按不会放一会儿就停；
+    低头对着地板（命中列=自己这一列）不叠，防止在头顶放方块（v1.19.4）。
+    ramp 坡道/楼梯不作为放置面；不压住命中碰撞盒（overlapsHit）；无 y<0 限制（地下体育馆可放）。
+  placeBlockAt(kind,x,y,z) —— 生成方块网格 + 碰撞盒（tag 'placed-block', climbable: true），
+    **没有数量上限**（v1.19.2 去掉了旧的「超过 260 块就挤掉最早的」）。
+    v1.19.5 起：木板 / 羊毛方块按相邻格做「只画露在外面的面」（placedBlockGeometry(mask)，缓存 64 种 mask），
+    放置/移除/重置后 refreshPlacedBlockMesh / refreshPlacedBlockNeighbours 更新邻居的 mask；
+    再也不用整体缩小（0.99 会漏出背景缝）。TNT 方块仍用 makeItemMesh('tnt',{block:true})。
+    b.baseScale=1，挖掘抖动 / resetBlockBreak 用 b.baseScale 乘。
+  removePlacedBlock / resetPlacedBlocks / findAimPlacedBlock / destroyPlacedBlocks
+  tryPlace(opts) —— 方块走 findPlaceTarget(4.5, opts)，非方块走「沿视线找地面」丢弃（脚底参考用 footY，
+    坐着时用 seat.fy）；invConsumeSelected 消耗（无限物品不会减少）。
+  contextAction() —— 电脑右键 / 手机「放置」键：坐着时走 seatedRightClick()；对准物品先拾取；
+    对准椅子坐上去（sitOnSeat）；否则 tryPlace()。
+  startHoldPlace / stopHoldPlace / updateHoldPlace —— 长按连发：起始 0.3s，之后每 0.18s 一次 tryPlace({hold:true})。
+  doAttack() —— 左键/攻击键：投掷、球棒/球拍击球、喝药水、长按 1s 后连发（每 0.1s；排球 0.05s）。
+- 物品/投掷物：ITEM_WORLD.entities（{id,kind,group,def,x,y,z,vx,vy,vz,state:'flying'|'world',
+  age,idle,expireAt,keep,baseScale,radius,noGravity,hitSet,spawnT}）。
+  spawnWorldItem（场景物品 buildItems() 里全部标 keep=true 永不过期）、spawnProjectile（投掷物）。
+  updateLooseItems(dt)（v1.19.2）：临时物品（!keep）停在原地 30s 或飞行超过 60s → expireAt → 1.5s 缩小淡出并移除；
+  同时最多 48 个临时物品，超了让最早停住的开始淡出；removeWorldItem 移除。
+  makeItemMesh：球类与木板/羊毛的几何体+材质按种类共用（sharedItemMesh / ITEM_MESH_SHARED），
+  避免一直丢球不停新建几何体。
+- 爆炸：39-destruct.js
+  BLAST = { max:64, holes:[], craters:[], uniformHoles(64×Vector4), uniformCount, … }
+  addBlastHole(x,y,z,R) —— 把洞 push 进 BLAST.holes（**全部保留**，不再超过 64 就 shift），
+    调 updateBlastUniforms(camera.position, true)。
+  updateBlastUniforms(pos, force) —— 洞 ≤64 全部写进 uniform；>64 选离镜头最近的 64 个写入
+    （80-main.js gameLoop 每帧调用一次，镜头移动>1.5m 才重排）。
+  blastOpensCollider(c,x,y,z) —— 用完整 BLAST.holes（薄墙可穿过）；resetBlast() 只在 restartGame 时清空。
+  destroyWorldBlocks —— 草地/楼体可破坏方块（instanced mesh 缩放为 0）。
+- 座椅：39-seats.js —— SEATS[]（addSeat(x,y,z,yaw,fy,tag)）；findAimSeat()、seatStandSpot(s)（站起来的位置）、
+  sitOnSeat(seat)、standUpFromSeat()、seatedRightClick()（坐着时右键：有方块就 tryPlace；有球/棒/药水就 doAttack；空手站起来）。
+  50-controls.js：PLAYER.seated 时 updatePlayerPhysics 直接 return（不移动）；updatePlayer 相机 targetY = PLAYER.y + SEAT_EYE(0.72)；
+  tryJump 时如果 seated → standUpFromSeat；updatePlayer 里还有「眼睛卡进玩家方块就把玩家顶到方块顶面」的兜底。
+  70-ui.js teleportToWaypoint / 50-controls teleport 都会清 seated。
+- NPC 寻路：39-nav.js NPC_NAV = { breakSeconds:20, giveUpSeconds:300, returnSpeed:3.2, riseSpeed:5.5,
+  replanSec:0.55, maxNodes:420, stepUp:1.06, maxDrop:2.2, stepMin:0.15 }。
+- 设置：APP_SETTINGS（70-ui.js）= { quality, controls, sensitivity, audio, bob, enhance, renderDistance,
+  uncapped, defaultSprint:false, volleyballDiameter, uiPos, uiSize }；存 localStorage 'qiaozhong-settings-v1'。
+  默认疾跑：currInput sprint = PLAYER.sprintToggle && f>0.1；setSprintToggle/applyDefaultSprint（50-controls.js）；
+  手机「疾跑」按钮 #btn-sprint；电脑双击 W；设置里 #sprint-default-toggle。
+- 载入进度：index.template.html 里 #loader 后面有早期内联脚本（用 document.documentElement.outerHTML.length 估算
+  下载进度，最多推 10%，状态文字「正在从GitHub获取资源 x.xxMB/y.yyMB」，window.__LOADER_DL__.stop() 由 boot() 调用）；
+  build.mjs 把总字符数（8 位占位 __TOT8__）写进该脚本；80-main.js setLoader() 把主程序进度映射到 10%→100%。
+- 提示：游戏内 toast 只保留 38-items.js 里「王警卫从警卫亭里冲了出来！」「所有警卫都被惊动了！」两条
+  （以及 guard-hud 追击计数）；updateInteractPrompt() 不再显示文字（只保留准星 interact 圈环）。
+- 相机 / 渲染：20-materials.js PerspectiveCamera(68, …, 0.08, 800)；60-post.js camera.far = max(44, ENV.renderMeters+8)；
+  37-weather.js ENV.sun.shadow（mapSize 2048/1024/512，bias -0.00035，normalBias 0.035）。
+
+【6】版本改动历史（详细）
+—— v1.17.0：PVP 生物寻路重写（39-nav.js 网格 BFS：npcPathPlan / npcNavChase / npcPillarUp / npcFindBlockingPlaced），
+   跟随女生（39-girl.js）从直线插值改为绕玩家极坐标，避免玩家转 180° 时穿脸。
+—— v1.17.1：修 NPC 被花坛/矮台卡住（NPC_NAV.stepMin 0.55→0.15，floorAt 与 npcMoveStep 台阶规则一致）。
+—— v1.17.2 / 1.17.3 / 1.17.4：载入画面改版（loader-dots 6 圆点 CSS transform 动画，删旧进度条/副标题/署名；
+   boot 各阶段之间 await nextFrame()；圆点尺寸减半 48px 容器 / 5.25px 圆点）。
+—— v1.17.5：排球投掷对齐准星（38-items.js doAttack noGravity 分支去掉 y 的 -0.1 偏移；球棒挥出的 noGravity 球同样）。
+—— v1.18.0：
+   · 方块放置按《我的世界》重写（findPlaceTarget：只认最近命中面、网格对齐、放不下就返回 null 不跳远处、
+     去掉 cy<0 限制、ramp 不作为放置面）—— 36~39 行附近有详细注释。
+   · 蹲下不被跳跃取消（删掉 handleJumpPress / tryJump 里清 crouchToggle/crouchHold 的代码；
+     PLAYER.crouching = !!input.crouch && state==='walk'，不再要求 onGround）。
+   · 疾跑默认关闭：currentInput sprint = PLAYER.sprintToggle && f>0.1（3.65m/s 走，6.1 跑）；
+     手机 action-cluster 加 <button id="btn-sprint" class="action-btn sprint">；电脑双击 W/↑ 切换；
+     设置新增「默认疾跑」#sprint-default-toggle；applyDefaultSprint 在 enterCampus/resetPlayer/returnToStart 调用；
+     resetPlayer 清 lastSprintTap。test-fixes11。
+—— v1.19.0：
+   · 载入画面 GitHub 下载进度（见第 5 节）；build.mjs 末尾注入 __TOT8__。
+   · 去掉所有游戏内 toast（38/50/60/70 多个文件里的 showToast 调用），只留王警卫两条；
+     updateInteractPrompt 清空文字、只留准星圈环。
+   · 座椅可坐（新增 src/39-seats.js）：addBench 排队坐位；33-rear-library 阅读椅/沙发/单人沙发椅/窗边坐垫 addSeat；
+     32-front-ground 学生椅/教师椅 addSeat；34-gym 空会议椅 addSeat；共 201 个座位。
+     sitOnSeat / standUpFromSeat / findAimSeat / nearestSolidDist / seatStandSpot；
+     contextAction 里先判断是否对准椅子（hit.t <= nearestSolidDist + 0.25 才坐，避免隔墙/隔方块坐）。
+   · 手机「放置」按钮改为 contextAction（和电脑右键同一套）。
+   · test-fixes12。
+—— v1.19.1：
+   · 坐着也能攻击/放方块：去掉 doAttack / tryPlace 的 PLAYER.seated 拦截；contextAction 坐着时走 seatedRightClick()
+     （方块→tryPlace；球/棒/药水→doAttack；空手→standUpFromSeat）；tryPlace 非方块落点用 footY = seat.fy。
+   · TNT 炸过的洞不再恢复（39-destruct.js）：BLAST.holes 全保留；新增 updateBlastUniforms（着色器只取最近 64 个，
+     80-main.js gameLoop 每帧调用）；resetBlast 重置 _written/_dirty/_pos 并清空 uniform；blastOpensCollider 用全列表。
+   · 会议厅参会者/教室同学补后脑勺头发（34-gym.js makeSeatedFigureMesh、36-people.js addSeatedStudent 加 hair 部件）。
+   · test-fixes13。
+—— v1.19.2：
+   · 丢出去的球/物品会淡出：38-items.js LOOSE_ITEM={max:48,restLife:30,maxAge:60,fade:1.5}；spawnWorldItem 加
+     keep/idle/expireAt/baseScale；buildItems 末尾把所有初始物品标 keep=true；spawnProjectile 也设 baseScale/idle/expireAt；
+     新增 updateLooseItems(dt)（updateItems 里在 updateProjectiles 之后调用）。
+   · 球类 + 木板/羊毛的几何体材质共用：sharedItemMesh(kind, make) / ITEM_MESH_SHARED。
+   · 去掉 placeBlockAt 的 260 块上限（玩家方块永不消失）。
+   · test-fixes14。
+—— v1.19.3：
+   · 长按放置：findPlaceTarget 第二参数 opts（{hold:true} 时放不下就沿命中列往上叠 k=1..6）；
+     tryPlace(opts)；updateHoldPlace 改为起始 0.3s / 间隔 0.18s 并调 tryPlace({hold:true})；
+     50-controls.js 右键 mousedown：手里拿方块时即使 contextAction() 返回 false 也 startHoldPlace()。
+   · 飞行高度上限 updateFlight：PLAYER.y > 90 → 320。
+   · test-fixes15。
+—— v1.19.4：
+   · findPlaceTarget 的 opts.hold 分支加「命中列 ≠ 玩家自己列」判断（ownColumn），低头对着地板长按不再在头顶叠方块。
+   · 50-controls.js updatePlayer 开头加兜底：眼睛在某个玩家方块内部（!PLAYER.seated）→ PLAYER.y = b.y + 0.5。
+   · test-fixes15 增加两条（低头长按返回 null / 卡进方块被顶到 y=2.0）。
+—— v1.19.5（本版）：
+   · 修「放多方块以后画面花 / 有黑点、黑缝、像贴图坏掉」：原因是相邻方块的贴合面完全重合（共面 z-fighting）。
+     38-items.js：新增 BLOCK_FACE_DEFS / placedBlockGeometry(mask) / placedBlockMaterial / placedBlockAt /
+     refreshPlacedBlockMesh / refreshPlacedBlockNeighbours；placeBlockAt 对 oak_planks / white_wool 用按相邻格剔除
+     隐藏面的几何体（缓存），放置和移除时刷新自己与 6 个邻居的 mask；不再使用 0.99 缩放。
+     （曾经试过整体缩 0.99，会在相邻块之间漏出背景亮缝 → 已撤回，不要再用这个办法。）
+   · 备份 backups/v1.19.5，README 新增一节。
+
+【7】已知约束 / 易踩的坑
+7.1 方块放置（用户反复强调，逻辑按《我的世界》）：
+   - 只认最近命中面；那一格被占（或与自己重叠）就放不了，不能「跳过这个面丢到远处」。
+   - 三轴严格 1m 网格（中心整数+0.5）。
+   - 唯一限制是「不能和玩家碰撞箱重叠」；起跳最高约 1.25 格（可在最高点脚下放方块）。
+   - 玩家放的方块永不消失（没有 260 上限）；只有 TNT / 长按挖掉 / 重开才没。
+   - 长按连发只允许「往上叠」，且命中列不能是自己的那一列（低头看地板不放）。
+   - 放置网格不能做共面：必须走 hidden-face 剔除（placedBlockGeometry），千万别用 mesh.scale<1 去躲 z-fighting（会漏缝）。
+7.2 提示：不再加任何游戏内提示文字（toast/拾取/挖掘）；只有王警卫的两条 toast 与 guard-hud 保留。
+7.3 座椅：坐着时不能走动（updatePlayerPhysics 直接 return）但可以攻击/放方块/喝药水/看视角；
+   跳跃或空手右键站起来；sitOnSeat 需要 seatStandSpot 存在；resetPlayer / teleportToWaypoint / teleport 清 seated。
+7.4 爆炸洞：BLAST.holes 永不丢弃（只 resetBlast 清）；着色器 uniform 最多 64 个（取最近）；blastOpensCollider 用完整列表。
+7.5 临时物品：初始 buildItems 的物品 keep=true；丢出去/扔下的都过期（停 30s 淡出 1.5s，飞 60s，最多 48 个）。
+   如果加新的 spawnWorldItem 调用，要想想它是不是应该 keep=true。
+7.6 疾跑：默认关闭；手机 #btn-sprint、电脑双击 W；设置 #sprint-default-toggle 存 APP_SETTINGS.defaultSprint。
+7.7 载入脚本：模板里 #loader 后面有内联早期脚本，build.mjs 会对最终 html 做 __TOT8__ 替换（保持 8 位数字，
+   替换后长度不变，TOTAL 才等于最终字符数）。不要手工改 index.html 里那个数字。
+7.8 build.mjs 的坑：--outdir 不带 --slim 也会覆盖根 index.html；同一版本号再次 build 会生成带时间戳的备份目录；
+   备份只出现在「有写主 index.html」并且没 --no-backup 的时候。
+7.9 同步脚本：需要 GITHUB_TOKEN 环境变量；用完 Remove-Item Env:GITHUB_TOKEN；不要提交 token；
+   backups/ 下每版 32 个文件都会推上 GitHub（所以仓库会越来越大，这是用户要求的）。
+7.10 测试产物清理：跑测试会在 D:\xiaoyvan 下生成 shot-*.png 与 .edge-* profile，probe 脚本在 qiaozhong-tests 里，交付前删。
+7.11 edit/write 工具的中文长文本偶尔出现显示串行/截断：每次改完都要回读那几行确认（用 pwsh node -e 打印或 read）。
+   PowerShell 内联 node -e 带中文/引号极易报错 → 写成临时 .mjs 文件再 node 执行最稳。
+7.12 不要并行跑很多无头 Edge 测试（profile 目录冲突/内存），一个接一个跑。
+7.13 测试与代码的耦合：test-fixes12 断言了「坐着也能攻击/放方块」（v1.19.1 之前是反的）；test-core 的蹲下速度断言
+   （v1.18.0 之前断言 speedStand>4.5，现在 3.2~4.2 走路）；test-fixes4 的「跳跃保持蹲下」（v1.18.0 前是取消）。
+   如果你改这些行为，必须同时改对应测试并在汇报里说明原因。
+
+【8】环境与工具
+- 系统：Windows，PowerShell。写文件用 write 工具或 @'...'@ | Set-Content -Encoding UTF8；读文件用 read。
+- 无头浏览器：Edge（cdp-lib.mjs 自己找 msedge）。无头测试不弹窗，没人会看到 GUI。
+- 无 git 命令：同步只靠 sync-github.mjs / sync-trial.mjs（需要 GITHUB_TOKEN）。
+- 需要用户提供的：GitHub token（推 GitHub 时）、以及用户对「这次要不要同步」的指示。
+
+【9】当前状态（v1.19.5 发版时）
+- VERSION = v1.19.5；根 index.html 与 backups/v1.19.5/index.html 一致（sha256 见 BUILD_INFO.json）。
+- 备份列表：v1.10.0, v1.12.0, v1.13.0, v1.13.1, v1.13.2, v1.13.3, v1.14.0, v1.15.0, v1.16.0,
+  v1.17.0, v1.17.1, v1.17.2, v1.17.3, v1.17.4, v1.17.5, v1.18.0, v1.19.0, v1.19.1, v1.19.2, v1.19.3, v1.19.4, v1.19.5。
+- 远端：完整版 User-Yan-System-Root/qiaozhong-campus main（v1.19.5 的最新提交），
+  体验版 User-Yan-System-Root/qiaozhong-campus-trial main（v1.19.5 的同步提交）。
+- 体验版构建：node build.mjs --slim --outdir D:\xiaoyvan\qiaozhong-trial-build --no-backup
+  （--slim 会剔除 39-girl.js、@GIRLONLY/@SHUAIGE 块、把校名/地址替换成「测试学校」并注入体验版提示弹窗）。
+
+【10】回退方法速查
+- 回退到某旧版：copy /Y backups\v1.18.0\index.html index.html（然后同步；若还要改源码，用备份里的 src/ 覆盖）。
+- 只回退源码某文件：从 backups\v1.19.4\src\<file> 拷回 src\。
+- 发布新版本前先确认备份目录已生成且文件数为 32。
+========================================================================
