@@ -1,6 +1,6 @@
 ========================================================================
 侨中·云端漫游（D:\xiaoyvan\qiaozhong-campus）AI 交接文档
-版本：v1.19.5        写于：2027-01-01        作者：上一任 AI（LobsterAI）
+版本：v1.19.6        写于：2027-01-01        初版作者：上一任 AI（LobsterAI）；v1.19.6 由接手 AI 更新
 这份文件写给「下一个接手这个项目的 AI」看：项目在哪、怎么改、怎么测、
 有哪些用户定死的规矩、历史上每一版改了什么、坑在哪。
 请先全部读完再动手。看不懂的地方不要乱猜，先读代码再改。
@@ -13,7 +13,7 @@
 - 开发方式：源码拆在 src/ 里，用 build.mjs 打包成根目录的 index.html。
 - 在线版：https://user-yan-system-root.github.io/qiaozhong-campus/   （完整版，仓库 qiaozhong-campus）
 - 体验版：https://user-yan-system-root.github.io/qiaozhong-campus-trial/ （阉割版，仓库 qiaozhong-campus-trial）
-- 当前 VERSION：v1.19.5
+- 当前 VERSION：v1.19.6
 
 【1】铁律（用户明确要求，违反 = 失败）
 1) 每一次更新都必须先做备份，绝不覆盖旧备份。
@@ -152,6 +152,7 @@ src 文件（build.mjs 按文件名排序拼接，顺序就是执行顺序）：
     test-fixes13.mjs       7/7    v1.19.1：TNT 洞不恢复（>64 次）、参会者朝向/后脑勺头发
     test-fixes14.mjs       6/6    v1.19.2：320 块不挤掉、丢出物品 30s 淡出/上限 48、球共用网格
     test-fixes15.mjs       6/6    v1.19.3/1.19.4：长按放置叠放/0.18s 间隔/低头不在头顶放方块/眼睛卡方块被顶出/飞到 320m
+    test-fixes16.mjs       4/4    v1.19.6：手持模型材质隔离（拿起球/方块后世界共用材质 depthTest 不被改坏）、172cm 排球连发 40 颗渲染状态正常
     test-modals.mjs / test-phone.mjs / test-backup.mjs（备份页打开检查）
   注意：有些老测试的断言写死了当时的规则（例如 test-core 的蹲下那条、test-fixes4 的「跳跃取消蹲下」），
         规则变了要按新规则改断言并在汇报里说明；不要为了让测试过而弱化断言。
@@ -273,13 +274,24 @@ src 文件（build.mjs 按文件名排序拼接，顺序就是执行顺序）：
    · findPlaceTarget 的 opts.hold 分支加「命中列 ≠ 玩家自己列」判断（ownColumn），低头对着地板长按不再在头顶叠方块。
    · 50-controls.js updatePlayer 开头加兜底：眼睛在某个玩家方块内部（!PLAYER.seated）→ PLAYER.y = b.y + 0.5。
    · test-fixes15 增加两条（低头长按返回 null / 卡进方块被顶到 y=2.0）。
-—— v1.19.5（本版）：
+—— v1.19.5：
    · 修「放多方块以后画面花 / 有黑点、黑缝、像贴图坏掉」：原因是相邻方块的贴合面完全重合（共面 z-fighting）。
      38-items.js：新增 BLOCK_FACE_DEFS / placedBlockGeometry(mask) / placedBlockMaterial / placedBlockAt /
      refreshPlacedBlockMesh / refreshPlacedBlockNeighbours；placeBlockAt 对 oak_planks / white_wool 用按相邻格剔除
      隐藏面的几何体（缓存），放置和移除时刷新自己与 6 个邻居的 mask；不再使用 0.99 缩放。
      （曾经试过整体缩 0.99，会在相邻块之间漏出背景亮缝 → 已撤回，不要再用这个办法。）
    · 备份 backups/v1.19.5，README 新增一节。
+—— v1.19.6（本版）：
+   · 修「手机端 172cm 排球连发时画面里大量排球挤在一起、互相穿透、像渲染坏了」。
+     原因：v1.19.2 起同种球/方块共用材质 ITEM_MESH_SHARED[kind].mat；updateHandModel 生成手持模型时直接写
+     o.material.depthTest=false（想让手持物画在最上层），把世界里所有同种球的共用材质也永久关掉了深度测试
+     （拿过排球后，地上摆的、飞出的、之后扔的所有排球都受影响；棒球/篮球/足球/木板/羊毛同样有隐患）。
+     修复：updateHandModel 中先给手持模型克隆自己的材质（数组材质逐项 clone）再改 depthTest/renderOrder；
+     世界物体继续共用原几何体和材质，v1.19.2 的优化保留。只改了 src/38-items.js 的 updateHandModel。
+   · 新增 qiaozhong-tests/test-fixes16.mjs（4/4）覆盖：初始 9 个场景球材质 depthTest=true；逐类拿起 6 种共用材质
+     物品后手持材质为独立克隆且 depthTest=false、世界共用材质仍为 true、几何体仍共用；全部拿一遍再切回球棒
+     无后遗症；172cm 排球按住连发 2 秒打出 40 颗，所有世界排球共用原材质且 depthTest=true/renderOrder=0。
+   · 备份 backups/v1.19.6，README 顶部与新增 v1.19.6 一节，同步完整版与体验版两个仓库。
 
 【7】已知约束 / 易踩的坑
 7.1 方块放置（用户反复强调，逻辑按《我的世界》）：
@@ -307,8 +319,11 @@ src 文件（build.mjs 按文件名排序拼接，顺序就是执行顺序）：
    PowerShell 内联 node -e 带中文/引号极易报错 → 写成临时 .mjs 文件再 node 执行最稳。
 7.12 不要并行跑很多无头 Edge 测试（profile 目录冲突/内存），一个接一个跑。
 7.13 测试与代码的耦合：test-fixes12 断言了「坐着也能攻击/放方块」（v1.19.1 之前是反的）；test-core 的蹲下速度断言
-   （v1.18.0 之前断言 speedStand>4.5，现在 3.2~4.2 走路）；test-fixes4 的「跳跃保持蹲下」（v1.18.0 前是取消）。
-   如果你改这些行为，必须同时改对应测试并在汇报里说明原因。
+     （v1.18.0 之前断言 speedStand>4.5，现在 3.2~4.2 走路）；test-fixes4 的「跳跃保持蹲下」（v1.18.0 前是取消）。
+    如果你改这些行为，必须同时改对应测试并在汇报里说明原因。
+7.14 共用材质不能就地改：ITEM_MESH_SHARED[kind].mat 被所有世界里的同种球/物品共用（test-fixes14 明确断言
+     世界里的球共用材质）。凡是只针对某一个网格（尤其是手持模型 updateHandModel）要改材质属性，必须先
+     material.clone() 再改；不要直接改 o.material.depthTest / opacity / side 等，否则会污染整个场景。
 
 【8】环境与工具
 - 系统：Windows，PowerShell。写文件用 write 工具或 @'...'@ | Set-Content -Encoding UTF8；读文件用 read。
@@ -316,12 +331,12 @@ src 文件（build.mjs 按文件名排序拼接，顺序就是执行顺序）：
 - 无 git 命令：同步只靠 sync-github.mjs / sync-trial.mjs（需要 GITHUB_TOKEN）。
 - 需要用户提供的：GitHub token（推 GitHub 时）、以及用户对「这次要不要同步」的指示。
 
-【9】当前状态（v1.19.5 发版时）
-- VERSION = v1.19.5；根 index.html 与 backups/v1.19.5/index.html 一致（sha256 见 BUILD_INFO.json）。
+【9】当前状态（v1.19.6 发版时）
+- VERSION = v1.19.6；根 index.html 与 backups/v1.19.6/index.html 一致（sha256 见 BUILD_INFO.json）。
 - 备份列表：v1.10.0, v1.12.0, v1.13.0, v1.13.1, v1.13.2, v1.13.3, v1.14.0, v1.15.0, v1.16.0,
-  v1.17.0, v1.17.1, v1.17.2, v1.17.3, v1.17.4, v1.17.5, v1.18.0, v1.19.0, v1.19.1, v1.19.2, v1.19.3, v1.19.4, v1.19.5。
-- 远端：完整版 User-Yan-System-Root/qiaozhong-campus main（v1.19.5 的最新提交），
-  体验版 User-Yan-System-Root/qiaozhong-campus-trial main（v1.19.5 的同步提交）。
+  v1.17.0, v1.17.1, v1.17.2, v1.17.3, v1.17.4, v1.17.5, v1.18.0, v1.19.0, v1.19.1, v1.19.2, v1.19.3, v1.19.4, v1.19.5, v1.19.6。
+- 远端：完整版 User-Yan-System-Root/qiaozhong-campus main（v1.19.6 的最新提交），
+  体验版 User-Yan-System-Root/qiaozhong-campus-trial main（v1.19.6 的同步提交）。
 - 体验版构建：node build.mjs --slim --outdir D:\xiaoyvan\qiaozhong-trial-build --no-backup
   （--slim 会剔除 39-girl.js、@GIRLONLY/@SHUAIGE 块、把校名/地址替换成「测试学校」并注入体验版提示弹窗）。
 
