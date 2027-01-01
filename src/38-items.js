@@ -916,10 +916,15 @@ function findPlaceTarget(maxDist = 4.5, opts = null) {
   if (usable(cx, cy, cz)) return { x: cx, y: cy, z: cz, t: hit.t, nx, ny, nz };
   // 一直按住放置键时（opts.hold）：准星正对着的那一格放不下（被自己身体 / 已有方块占住）→
   // 就在命中那一列往上叠（像继续往上垒墙），长按不会「放一会儿就停」。
+  // 但如果命中那一列就是自己脚下（低头对着地板一直按），不能往上叠 —— 否则会在自己头顶放方块。
   if (opts && opts.hold) {
-    for (let k = 1; k <= 6; k++) {
-      const px = hcx, py = hcy + k, pz = hcz;
-      if (usable(px, py, pz)) return { x: px, y: py, z: pz, t: hit.t, nx: 0, ny: 1, nz: 0 };
+    const pcx = Math.floor(PLAYER.x) + 0.5, pcz = Math.floor(PLAYER.z) + 0.5;
+    const ownColumn = Math.abs(hcx - pcx) < 0.01 && Math.abs(hcz - pcz) < 0.01;
+    if (!ownColumn) {
+      for (let k = 1; k <= 6; k++) {
+        const px = hcx, py = hcy + k, pz = hcz;
+        if (usable(px, py, pz)) return { x: px, y: py, z: pz, t: hit.t, nx: 0, ny: 1, nz: 0 };
+      }
     }
   }
   return null;

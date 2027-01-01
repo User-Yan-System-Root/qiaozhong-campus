@@ -1129,6 +1129,17 @@ function updatePlayer(dt, t) {
   }
   const input = currentInput();
   updatePlayerPhysics(dt, input);
+  // 兜底：万一眼睛卡进了玩家自己放的方块（被击飞 / 传送 / 极端操作），把玩家顶到那块方块上面；
+  // 否则镜头在方块内部、背面被剔除，会看到「透过方块看到后面」的破碎画面。
+  if (!PLAYER.seated && WORLD.placedBlocks && WORLD.placedBlocks.length) {
+    const ey = PLAYER.y + PLAYER.eye;
+    for (const b of WORLD.placedBlocks) {
+      if (Math.abs(PLAYER.x - b.x) < 0.5 && Math.abs(PLAYER.z - b.z) < 0.5 && ey > b.y - 0.5 && ey < b.y + 0.5) {
+        PLAYER.y = b.y + 0.5; PLAYER.vy = 0; PLAYER.vx = 0; PLAYER.vz = 0; PLAYER.onGround = true;
+        break;
+      }
+    }
+  }
 
   // 相机高度与走路晃动
   const bobTarget = (PLAYER.bobEnabled && PLAYER.onGround && PLAYER.state === 'walk') ? clamp(PLAYER.speedNow / 3.65, 0, 1.6) : 0;
