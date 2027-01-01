@@ -1,6 +1,6 @@
 ========================================================================
 侨中·云端漫游（D:\xiaoyvan\qiaozhong-campus）AI 交接文档
-版本：v1.19.6        写于：2027-01-01        初版作者：上一任 AI（LobsterAI）；v1.19.6 由接手 AI 更新
+版本：v1.19.7        写于：2027-01-01        初版作者：上一任 AI（LobsterAI）；v1.19.6/v1.19.7 由接手 AI 更新
 这份文件写给「下一个接手这个项目的 AI」看：项目在哪、怎么改、怎么测、
 有哪些用户定死的规矩、历史上每一版改了什么、坑在哪。
 请先全部读完再动手。看不懂的地方不要乱猜，先读代码再改。
@@ -13,7 +13,7 @@
 - 开发方式：源码拆在 src/ 里，用 build.mjs 打包成根目录的 index.html。
 - 在线版：https://user-yan-system-root.github.io/qiaozhong-campus/   （完整版，仓库 qiaozhong-campus）
 - 体验版：https://user-yan-system-root.github.io/qiaozhong-campus-trial/ （阉割版，仓库 qiaozhong-campus-trial）
-- 当前 VERSION：v1.19.6
+- 当前 VERSION：v1.19.7
 
 【1】铁律（用户明确要求，违反 = 失败）
 1) 每一次更新都必须先做备份，绝不覆盖旧备份。
@@ -153,6 +153,7 @@ src 文件（build.mjs 按文件名排序拼接，顺序就是执行顺序）：
     test-fixes14.mjs       6/6    v1.19.2：320 块不挤掉、丢出物品 30s 淡出/上限 48、球共用网格
     test-fixes15.mjs       6/6    v1.19.3/1.19.4：长按放置叠放/0.18s 间隔/低头不在头顶放方块/眼睛卡方块被顶出/飞到 320m
     test-fixes16.mjs       4/4    v1.19.6：手持模型材质隔离（拿起球/方块后世界共用材质 depthTest 不被改坏）、172cm 排球连发 40 颗渲染状态正常
+    test-fixes17.mjs       8/8    v1.19.7：回前台软刷新（hidden→visible 触发、纹理/几何版本递增、阴影/RT 重建、全部游戏状态保留、上下文丢失延后、bfcache pageshow）
     test-modals.mjs / test-phone.mjs / test-backup.mjs（备份页打开检查）
   注意：有些老测试的断言写死了当时的规则（例如 test-core 的蹲下那条、test-fixes4 的「跳跃取消蹲下」），
         规则变了要按新规则改断言并在汇报里说明；不要为了让测试过而弱化断言。
@@ -281,7 +282,7 @@ src 文件（build.mjs 按文件名排序拼接，顺序就是执行顺序）：
      隐藏面的几何体（缓存），放置和移除时刷新自己与 6 个邻居的 mask；不再使用 0.99 缩放。
      （曾经试过整体缩 0.99，会在相邻块之间漏出背景亮缝 → 已撤回，不要再用这个办法。）
    · 备份 backups/v1.19.5，README 新增一节。
-—— v1.19.6（本版）：
+—— v1.19.6：
    · 修「手机端 172cm 排球连发时画面里大量排球挤在一起、互相穿透、像渲染坏了」。
      原因：v1.19.2 起同种球/方块共用材质 ITEM_MESH_SHARED[kind].mat；updateHandModel 生成手持模型时直接写
      o.material.depthTest=false（想让手持物画在最上层），把世界里所有同种球的共用材质也永久关掉了深度测试
@@ -292,6 +293,19 @@ src 文件（build.mjs 按文件名排序拼接，顺序就是执行顺序）：
      物品后手持材质为独立克隆且 depthTest=false、世界共用材质仍为 true、几何体仍共用；全部拿一遍再切回球棒
      无后遗症；172cm 排球按住连发 2 秒打出 40 颗，所有世界排球共用原材质且 depthTest=true/renderOrder=0。
    · 备份 backups/v1.19.6，README 顶部与新增 v1.19.6 一节，同步完整版与体验版两个仓库。
+—— v1.19.7（本版）：
+   · 修「手机切到别的应用一段时间再回浏览器，墙面、地面等贴了图的材质变黑，纯色树/花正常」。
+     原因：手机浏览器后台回收/损坏 WebGL GPU 纹理与缓冲（页面没崩，甚至不发 webglcontextlost）；原 visibilitychange
+     只恢复音频，没有刷新 GPU 资源。60-post.js 新增 SOFT_RELOAD / softReloadRendering(reason)：
+     遍历场景把材质贴图、Shader uniform 纹理、TEX / ITEM_TEX / GUARD_LABEL_TEX 缓存标记 needsUpdate；
+     几何 attributes（含 instanced/morph）标记重新上传；释放并按需重建阴影贴图和 POST RT；renderer.resetState +
+     renderLists.dispose；立即 renderFrame 一帧。只动渲染资源，玩家位置/视角、背包、已放方块、物品实体、生物、
+     天气季节画质等全部状态不动。上下文处于 lost 时等 webglcontextrestored 后再刷新。
+     80-main.js：visibilitychange 记录 hidden→visible 每次回来调用；pageshow(persisted) 作为 bfcache 兜底。
+   · 新增 qiaozhong-tests/test-fixes17.mjs（8/8）：hidden→visible 恰好一次；状态快照前后一致；纹理/材质贴图/几何版本递增；
+     阴影 map 与 POST.rtScene 旧对象被替换；刷新报告约 126 纹理、565 几何体；丢失上下文返回时等待 restored 后刷新；
+     bfcache pageshow 也触发一次。真实手机后台回收无法在无头 Edge 完全复现，用事件与 WEBGL_lose_context 模拟。
+   · 备份 backups/v1.19.7，README 顶部与新增 v1.19.7 一节，同步完整版与体验版两个仓库。
 
 【7】已知约束 / 易踩的坑
 7.1 方块放置（用户反复强调，逻辑按《我的世界》）：
@@ -324,6 +338,9 @@ src 文件（build.mjs 按文件名排序拼接，顺序就是执行顺序）：
 7.14 共用材质不能就地改：ITEM_MESH_SHARED[kind].mat 被所有世界里的同种球/物品共用（test-fixes14 明确断言
      世界里的球共用材质）。凡是只针对某一个网格（尤其是手持模型 updateHandModel）要改材质属性，必须先
      material.clone() 再改；不要直接改 o.material.depthTest / opacity / side 等，否则会污染整个场景。
+7.15 回前台软刷新不要写成整页 reload：所有游戏状态都在内存全局变量里，reload 会丢操作。软刷新只重传 GPU 资源
+     （softReloadRendering），不要在里面调用 restartGame / grantStarterKit / resetPlayer / resetPlacedBlocks。
+     新增静态几何体或材质时只要挂在 scene 里就会被遍历到；另存在全局缓存里的纹理要加入 60-post.js 的缓存列表。
 
 【8】环境与工具
 - 系统：Windows，PowerShell。写文件用 write 工具或 @'...'@ | Set-Content -Encoding UTF8；读文件用 read。
@@ -331,12 +348,12 @@ src 文件（build.mjs 按文件名排序拼接，顺序就是执行顺序）：
 - 无 git 命令：同步只靠 sync-github.mjs / sync-trial.mjs（需要 GITHUB_TOKEN）。
 - 需要用户提供的：GitHub token（推 GitHub 时）、以及用户对「这次要不要同步」的指示。
 
-【9】当前状态（v1.19.6 发版时）
-- VERSION = v1.19.6；根 index.html 与 backups/v1.19.6/index.html 一致（sha256 见 BUILD_INFO.json）。
+【9】当前状态（v1.19.7 发版时）
+- VERSION = v1.19.7；根 index.html 与 backups/v1.19.7/index.html 一致（sha256 见 BUILD_INFO.json）。
 - 备份列表：v1.10.0, v1.12.0, v1.13.0, v1.13.1, v1.13.2, v1.13.3, v1.14.0, v1.15.0, v1.16.0,
-  v1.17.0, v1.17.1, v1.17.2, v1.17.3, v1.17.4, v1.17.5, v1.18.0, v1.19.0, v1.19.1, v1.19.2, v1.19.3, v1.19.4, v1.19.5, v1.19.6。
-- 远端：完整版 User-Yan-System-Root/qiaozhong-campus main（v1.19.6 的最新提交），
-  体验版 User-Yan-System-Root/qiaozhong-campus-trial main（v1.19.6 的同步提交）。
+  v1.17.0, v1.17.1, v1.17.2, v1.17.3, v1.17.4, v1.17.5, v1.18.0, v1.19.0, v1.19.1, v1.19.2, v1.19.3, v1.19.4, v1.19.5, v1.19.6, v1.19.7。
+- 远端：完整版 User-Yan-System-Root/qiaozhong-campus main（v1.19.7 的最新提交），
+  体验版 User-Yan-System-Root/qiaozhong-campus-trial main（v1.19.7 的同步提交）。
 - 体验版构建：node build.mjs --slim --outdir D:\xiaoyvan\qiaozhong-trial-build --no-backup
   （--slim 会剔除 39-girl.js、@GIRLONLY/@SHUAIGE 块、把校名/地址替换成「测试学校」并注入体验版提示弹窗）。
 

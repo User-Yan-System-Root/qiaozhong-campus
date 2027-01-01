@@ -3,6 +3,7 @@
    ========================================================================== */
 let lastFrameTime = 0;
 let bootDone = false;
+let pageWasHidden = !!document.hidden;
 
 function setLoader(progress, text) {
   const pct = $('#loader-pct'), st = $('#loader-status');
@@ -238,8 +239,19 @@ window.addEventListener('DOMContentLoaded', () => {
   boot().catch(err => showFatal(err));
 });
 
-// 页面完全隐藏时释放音频（回到页面由用户操作恢复）
+// 页面切到后台：释放音频；从后台回到前台：软刷新渲染资源（保留全部游戏状态，见 60-post.js softReloadRendering）
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && SOUND && SOUND.ctx && SOUND.ctx.state === 'running') { try { SOUND.ctx.suspend(); } catch (e) { } }
-  else if (!document.hidden && SOUND && SOUND.enabled && SOUND.ctx && SOUND.ctx.state === 'suspended') { try { SOUND.ctx.resume(); } catch (e) { } }
+  if (document.hidden) {
+    pageWasHidden = true;
+    if (SOUND && SOUND.ctx && SOUND.ctx.state === 'running') { try { SOUND.ctx.suspend(); } catch (e) { } }
+    return;
+  }
+  const returning = pageWasHidden;
+  pageWasHidden = false;
+  if (SOUND && SOUND.enabled && SOUND.ctx && SOUND.ctx.state === 'suspended') { try { SOUND.ctx.resume(); } catch (e) { } }
+  if (returning && bootDone) softReloadRendering('visibility-visible');
+});
+// 部分手机浏览器从 bfcache 直接恢复页面时不发 visibilitychange，用 pageshow 兜底
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted && bootDone) softReloadRendering('pageshow');
 });
